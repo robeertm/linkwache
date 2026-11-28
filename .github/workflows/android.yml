@@ -40,6 +40,24 @@ jobs:
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: String resources are generated from the sources
         run: node android/scripts/gen-strings.mjs --check
+      # Robolectric downloads its Android SDK jar from Maven Central on first use. One refused
+      # download (IOException in MavenArtifactFetcher) failed the whole run of 0.8.10. Keep the jar
+      # in a cache and, when it has to be fetched, retry ONLY that download failure; every other
+      # failure (a real test) fails at once.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts', 'android/app/src/test/resources/robolectric.properties') }}
+      - name: Robolectric SDK jar (download with retries)
+        working-directory: android
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew --no-daemon :app:testDebugUnitTest > /tmp/robolectric-warmup.log 2>&1; then exit 0; fi
+            if grep -q "MavenArtifactFetcher" /tmp/robolectric-warmup.log && [ "$attempt" -lt 4 ]; then
+              echo "Robolectric download failed (attempt $attempt), retrying in $((attempt * 20)) s"; sleep $((attempt * 20)); continue
+            fi
+            tail -60 /tmp/robolectric-warmup.log; exit 1
+          done
       - name: Unit tests, lint, builds
         working-directory: android
         env:
