@@ -216,9 +216,11 @@ pub fn decide(app: &AppHandle, id: u64, action: &str) -> Result<(), String> {
             let settings = st.settings();
             let ok = forward(app, &settings, &r.url).is_ok();
             let stufe = if r.stufe == "offline" { "offline" } else { r.stufe.as_str() };
+            // The window goes away as soon as the link is handed over; writing the history
+            // file (a disk flush that can stall for seconds) must not keep it on screen.
+            ui::close_window(app, &label);
             log(app, &r.domain, &reduced(&r.url), stufe, &r.source, if ok { "open-anyway" } else { "blocked" });
             e2e::state("open-anyway", json!({ "id": id, "stufe": stufe }));
-            ui::close_window(app, &label);
             Ok(())
         }
         "retry" => {

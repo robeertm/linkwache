@@ -89,6 +89,8 @@ async function waitFor(pred, ms, step = 100) {
 }
 const waitState = (event, match = () => true, ms = 15000, after = 0) =>
   waitFor(() => states().slice(after).find((s) => s.event === event && match(s.data || {})), ms);
+// How long a decision that opens a link may take to be answered (hand-over + history write).
+const DECIDE_ANSWER_MS = 20000;
 const received = () => fs.readFileSync(FAKE_LOG, "utf8").split(/\r?\n/).filter(Boolean);
 function cmd(line) { fs.appendFileSync(CMD, line + "\n"); }
 
@@ -313,9 +315,12 @@ async function caseAmber() {
   await sleep(Math.max(0, 3400 - (Date.now() - shownAt)));
   const n = states().length;
   cmd(`decide ${w.data.id} open`);
-  const late = await waitState("decide", (d) => d.action === "open", 4000, n);
-  const got = await waitFor(() => received().includes(url), 6000);
-  record("amber: 'open anyway' after the delay opens the link", !!late && late.data.ok && !!got);
+  // The answer comes after the link was handed over AND the history file was written (an
+  // fsync that stalled for 4 s on a busy Windows runner), so wait for the real answer, not a clock.
+  const late = await waitState("decide", (d) => d.action === "open", DECIDE_ANSWER_MS, n);
+  const got = await waitFor(() => received().includes(url), 10000);
+  record("amber: 'open anyway' after the delay opens the link", !!late && late.data.ok && !!got,
+    late ? JSON.stringify(late.data) + (got ? "" : " (browser got nothing)") : "no answer");
 }
 
 async function caseRed() {
@@ -350,7 +355,7 @@ async function caseRed() {
   await sleep(1800);
   const n3 = states().length;
   cmd(`decide ${w.data.id} open-red`);
-  const ok = await waitState("decide", (d) => d.action === "open-red", 4000, n3);
+  const ok = await waitState("decide", (d) => d.action === "open-red", DECIDE_ANSWER_MS, n3);
   const got = await waitFor(() => received().includes(url), 6000);
   record("red: deliberate second step opens and is logged", !!ok && ok.data.ok && !!got);
 }

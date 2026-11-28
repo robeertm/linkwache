@@ -8,8 +8,10 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ### Fixed
 - Desktop app: two writes to the same file at the same moment inside the app (settings, history, cache) shared one temporary file name, so one save could fail or two could mix. Every write now uses its own temporary file before the atomic rename.
+- Desktop app: the warning window closes as soon as "open anyway" has handed the link over, instead of waiting for the history file to be written (a disk flush that stalled for 4 s on a busy Windows runner).
 
 ### Tests
+- Desktop E2E: the answer to a decision that opens a link (amber "open anyway", red second step) is waited for up to 20 s instead of 4 s, and the amber check reports the app's answer when it fails. The Windows run of the release commit failed only because that answer took 4 s (link already delivered, history write stalled).
 - Gaps in the test bench closed where an error would hurt most (coverage before -> after: Node lines 97.8 % -> 98.3 %, desktop core lines 90.9 % -> 95.1 %):
   - Browser extension service worker (`extension/test/background.test.js`, 27 tests): click decision (allowlist, cache, local rules, server, unreachable server never opens silently), what is stored (cache cap 400, allowlist, log of 50, install id, rules purge), blocking of red domains, navigation fallback, "open anyway" rules. `background.js` 0 % -> 99 %, `store.js` 62 % -> 100 %.
   - Desktop HTTP client (`desktop/core/tests/api_http.rs`, 9 tests against a scripted local server): request path, headers and body, every answer and failure named correctly, failover choice, redirects never followed, time limit holds. `api.rs` 14 % -> 98 %.
