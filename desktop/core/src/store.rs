@@ -5,6 +5,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const APP_ID: &str = "app.linkwache.desktop";
@@ -28,11 +29,14 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     write_atomic(path, &data)
 }
 
+/// Distinguishes temporary files of writers inside one process (the process id alone is the same for all threads).
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
 pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    let tmp = path.with_extension(format!("tmp{}-{}", std::process::id(), TMP_SEQ.fetch_add(1, Ordering::Relaxed)));
     {
         let mut f = fs::File::create(&tmp)?;
         f.write_all(data)?;

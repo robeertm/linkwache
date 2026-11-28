@@ -4,6 +4,19 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.10 — 2026-11-28
+
+### Fixed
+- Desktop app: two writes to the same file at the same moment inside the app (settings, history, cache) shared one temporary file name, so one save could fail or two could mix. Every write now uses its own temporary file before the atomic rename.
+
+### Tests
+- Gaps in the test bench closed where an error would hurt most (coverage before -> after: Node lines 97.8 % -> 98.3 %, desktop core lines 90.9 % -> 95.1 %):
+  - Browser extension service worker (`extension/test/background.test.js`, 27 tests): click decision (allowlist, cache, local rules, server, unreachable server never opens silently), what is stored (cache cap 400, allowlist, log of 50, install id, rules purge), blocking of red domains, navigation fallback, "open anyway" rules. `background.js` 0 % -> 99 %, `store.js` 62 % -> 100 %.
+  - Desktop HTTP client (`desktop/core/tests/api_http.rs`, 9 tests against a scripted local server): request path, headers and body, every answer and failure named correctly, failover choice, redirects never followed, time limit holds. `api.rs` 14 % -> 98 %.
+  - Network checks (`test/checks_network.test.js`, 16 tests): shortener hops never request the target page, domain-age thresholds, block lists, DNS fallback, sandbox submit and result. `checks.js` 83 % -> 100 %.
+  - Desktop files (`desktop/core/tests/store_files.rs`, 6 tests): atomic write, no temporary file left behind, damaged files read as missing, concurrent writers.
+  - Each new test was checked against deliberately broken code and failed there.
+
 ## 0.8.9 — 2026-11-28
 
 ### Tests
