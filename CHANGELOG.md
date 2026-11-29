@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- Web: the donation button is at least 44 px tall on phones.
+
 ## 0.8.10 — 2026-11-28
 
 ### Fixed

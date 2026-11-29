@@ -224,6 +224,7 @@ pre.cmd{margin:.3rem 0 .6rem;padding:.6rem .8rem;border:1px solid var(--rand);bo
   button.theme{min-width:44px;min-height:44px}
   select.lang{min-height:44px;font-size:1rem}
   .share input{min-height:44px;font-size:1rem}
-  .btn.small{min-height:44px}
+  .btn.small,.btn.coffee{min-height:44px}
+  .btn.coffee{display:inline-flex;align-items:center;justify-content:center}
   .helpbox>summary,.facts summary{display:flex;align-items:center;min-height:44px}
 }
