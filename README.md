@@ -213,7 +213,7 @@ LINKWACHE_NAS=user@host scripts/aktualisieren.sh --if-requested  # only when req
 ```
 
 The script verifies the release (tag matches `package.json`, tests pass), backs up the running version and rolls back
-automatically if the health check fails. Turn the daily release lookup off with `UPDATE_CHECK=off`. If GitHub's anonymous rate limit (60 per hour and address) is used up, the download page keeps the last release it read and asks again after the limit resets; an optional `UPDATE_GITHUB_TOKEN` lifts the limit.
+automatically if the health check fails. Turn the daily release lookup off with `UPDATE_CHECK=off`. If GitHub's anonymous rate limit (60 per hour and address) is used up, the server reads the release page on github.com instead, keeps the last release it read and asks the API again after the limit resets; an optional `UPDATE_GITHUB_TOKEN` lifts the limit.
 
 ### Usage figures
 

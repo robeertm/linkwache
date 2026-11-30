@@ -61,9 +61,42 @@ async function getJson(repo, fetchFn, token = "") {
   return r.json();
 }
 
-/** Latest release incl. assets; missing digests are filled from the SHA256SUMS.txt asset when there is one. */
+const UNIT = { bytes: 1, byte: 1, kb: 1024, mb: 1048576, gb: 1073741824 };
+
+/** Release page without the API: github.com is not subject to the anonymous API limit (which a shared address uses up).
+ *  /releases/latest redirects to the tag; the expanded asset list of that tag names every file with size and sha256. */
+export async function fetchReleaseWeb(repo, fetchFn = fetch) {
+  const opts = { headers: { "user-agent": "linkwache-update-check" }, signal: AbortSignal.timeout(10000) };
+  const r = await fetchFn(`https://github.com/${repo}/releases/latest`, { ...opts, redirect: "manual" });
+  const m = /\/releases\/tag\/([^/?#\s]+)/.exec((r.headers && typeof r.headers.get === "function" && r.headers.get("location")) || "");
+  if (!m) throw new Error("no release redirect");
+  const tag = decodeURIComponent(m[1]);
+  if (!parseVersion(tag)) return null;
+  const h = await fetchFn(`https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tag)}`, opts);
+  if (!h.ok) throw new Error("HTTP " + h.status);
+  const html = await h.text();
+  const assets = [];
+  let date = "";
+  for (const li of html.match(/<li\b[\s\S]*?<\/li>/g) || []) {
+    const a = /href="(\/[^"\s]+\/releases\/download\/[^"\/]+\/([^"\/]+))"/.exec(li);
+    if (!a) continue;
+    const d = /sha256:([0-9a-f]{64})/i.exec(li);
+    const z = />\s*([\d.]+)\s*(Bytes?|KB|MB|GB)\s*</i.exec(li);
+    assets.push({ name: decodeURIComponent(a[2]), size: z ? Math.round(Number(z[1]) * UNIT[z[2].toLowerCase()]) : 0, url: "https://github.com" + a[1], sha256: d ? d[1].toLowerCase() : "" });
+    if (!date) date = (/datetime="(\d{4}-\d\d-\d\d)/.exec(li) || [])[1] || "";
+  }
+  if (!assets.length) throw new Error("no assets in the release page");
+  return { tag, version: tag.replace(/^v/, ""), date, assets };
+}
+
+/** Latest release incl. assets; missing digests are filled from the SHA256SUMS.txt asset when there is one.
+ *  The API is asked first; when it fails (rate limit, outage) the release page is read instead. */
 export async function fetchRelease(repo, fetchFn = fetch, token = "") {
-  const j = await getJson(repo, fetchFn, token);
+  let j;
+  try { j = await getJson(repo, fetchFn, token); }
+  catch (e) {
+    try { return await fetchReleaseWeb(repo, fetchFn); } catch { throw e; }   // report the API failure (and its reset time)
+  }
   const rel = parseRelease(j);
   if (!rel) return null;
   const sums = rel.assets.find((a) => a.name === "SHA256SUMS.txt");

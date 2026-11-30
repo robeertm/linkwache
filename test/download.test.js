@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import worker from "../src/index.js";
-import { parseRelease, parseSums, fetchRelease, startUpdateCheck } from "../server/update.js";
+import { parseRelease, parseSums, fetchRelease, fetchReleaseWeb, startUpdateCheck } from "../server/update.js";
 import { classify, detectOS, recommend, SAFARI_GUIDE } from "../src/downloads.js";
 import { LANGS } from "../src/i18n.js";
 import { PAGES } from "../src/i18n_pages.js";
@@ -265,7 +265,7 @@ test("update check waits for the GitHub limit reset, keeps the cached release me
     const seen = [];
     let calls = 0;
     const limited = { ok: false, status: 403, headers: { get: (n) => ({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.ceil(Date.now() / 1000) + 1) })[n] ?? null } };
-    const fetchFn = async (url, opts) => { seen.push(opts.headers.authorization); return ++calls === 1 ? limited : { ok: true, json: async () => ({ ...FIX, tag_name: "v0.4.1" }), text: async () => "" }; };
+    const fetchFn = async (url, opts) => { if (!/api\.github\.com/.test(url)) return { ok: false, status: 404, headers: { get: () => null } }; seen.push(opts.headers.authorization); return ++calls === 1 ? limited : { ok: true, json: async () => ({ ...FIX, tag_name: "v0.4.1" }), text: async () => "" }; };
     info = {};
     t = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, quick: 25, fetchFn, token: "tok", cacheFile });
     assert.equal(info.release && info.release.version, FIX.tag_name.replace(/^v/, ""), "cached release is shown right after the start");
@@ -273,4 +273,29 @@ test("update check waits for the GitHub limit reset, keeps the cached release me
     clearInterval(t);
     assert.deepEqual(seen.slice(0, 2), ["Bearer tok", "Bearer tok"]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("release is read from the release page when the API is rate limited (shared address)", async () => {
+  const html = fs.readFileSync(new URL("./fixtures/release-expanded-assets.html", import.meta.url), "utf8");
+  const seen = [];
+  const fetchFn = async (url, opts) => {
+    seen.push(url);
+    if (/api\.github\.com/.test(url)) return { ok: false, status: 403, headers: { get: () => null } };
+    if (/releases\/latest$/.test(url)) { assert.equal(opts.redirect, "manual"); return { ok: false, status: 302, headers: { get: (n) => (n === "location" ? "https://github.com/x/y/releases/tag/v0.8.13" : null) } }; }
+    if (/expanded_assets\/v0\.8\.13$/.test(url)) return { ok: true, status: 200, text: async () => html };
+    return { ok: false, status: 404, headers: { get: () => null } };
+  };
+  const rel = await fetchRelease("x/y", fetchFn);
+  assert.equal(rel.tag, "v0.8.13");
+  assert.equal(rel.version, "0.8.13");
+  assert.match(rel.date, /^\d{4}-\d\d-\d\d$/);
+  const apk = rel.assets.find((a) => a.name === "Linkwache-android-0.8.13.apk");
+  assert.equal(apk.url, "https://github.com/robeertm/linkwache/releases/download/v0.8.13/Linkwache-android-0.8.13.apk");
+  assert.match(apk.sha256, /^[0-9a-f]{64}$/);
+  assert.ok(apk.size > 1000000 && apk.size < 2000000, "1.58 MB parsed");
+  assert.ok(rel.assets.some((a) => a.name === "Linkwache_0.8.13_universal.dmg"));
+  // a page that is not a release list is an error, not an empty release
+  await assert.rejects(fetchReleaseWeb("x/y", async (u) => (/latest$/.test(u) ? { headers: { get: () => "https://github.com/x/y/releases/tag/v1.0.0" } } : { ok: true, text: async () => "<html></html>" })));
+  // neither source works: the API error is what is reported
+  await assert.rejects(fetchRelease("x/y", async (u) => (/api\./.test(u) ? { ok: false, status: 403, headers: { get: () => null } } : { ok: false, status: 500, headers: { get: () => null } })), /HTTP 403/);
 });
