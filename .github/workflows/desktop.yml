@@ -63,6 +63,8 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: windows, target: '' }
+          # macOS arm64 runners are scarce: when GitHub reports "job was not acquired by Runner" the
+          # code is not at fault; re-run only the failed job (or push again) instead of changing tests.
           - { os: macos-latest, name: macos, target: universal-apple-darwin }
           - { os: ubuntu-22.04, name: linux-x64, target: '' }
           - { os: ubuntu-22.04-arm, name: linux-arm64, target: '' }
