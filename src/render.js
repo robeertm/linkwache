@@ -96,7 +96,7 @@ export function resultCard(r, env, lang) {
   const facts = r.facts || {};
   const rd = facts.rdap || {};
   const dns = facts.dns || {};
-  const li = f.map((x) => { const tx = findingText(lang, x); return `<li class="f ${x.stufe}"><span class="dot"></span><div><b>${esc(tx.titel)}</b>${esc(tx.text)}</div></li>`; }).join("");
+  const li = f.map((x) => { const tx = findingText(lang, x); return `<li class="f ${x.stufe}"><span class="dot" aria-hidden="true"></span><div><b>${["rot","gelb","gruen"].includes(x.stufe) ? `<span class="vh">${esc(t(lang, "stufe." + x.stufe))}: </span>` : ""}${esc(tx.titel)}</b>${esc(tx.text)}</div></li>`; }).join("");
   const scanBlock = scan.status === "done" && !scan.screenshot
     ? `<div class="pending noshot">${esc(t(lang, "r.noshot"))}${scan.loadError ? " " + esc(t(lang, "r.noshot.err", { e: scan.loadError })) : ""} <a href="${esc(scan.reportUrl)}" rel="noopener" target="_blank">${esc(t(lang, "r.shot.report"))}</a></div>`
     : scan.status === "done"

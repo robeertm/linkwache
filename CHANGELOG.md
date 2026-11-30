@@ -5,6 +5,7 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Fixed
+- Web: verdict and finding colours reach WCAG AA contrast in light mode (dedicated text colours for red/amber/green); findings carry a symbol (✕ ! ✓ i) plus a screen-reader label instead of a colour-only dot.
 - Web: the long example address on the shortcut page no longer sticks out of its step card on wide screens.
 
 ## 0.8.11 — 2026-11-30
