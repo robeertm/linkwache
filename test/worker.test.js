@@ -170,7 +170,8 @@ test("bot: /start and link-less messages get an answer in the user's language", 
 test("bot: a link is checked, the answer carries the result, the per-chat limit holds, the chat id is never a storage key", async () => {
   router = (u) => u.startsWith(BOT_API) ? jres({ ok: true }) : calmWorld(u);
   let n = 0;
-  const env = botEnv({ CHECK_LIMIT: { limit: async ({ key }) => { assert.ok(key.startsWith("tg:") && !key.includes("42")); return { success: ++n <= 1 }; } } });
+  // the key is a hash: any digits (also "42") may occur in it by chance, so test its shape, not a substring
+  const env = botEnv({ CHECK_LIMIT: { limit: async ({ key }) => { assert.match(key, /^tg:[0-9a-f]{32}$/); assert.notEqual(key, "tg:42"); return { success: ++n <= 1 }; } } });
   const ctx = ctxOf();
   const upd = { message: { chat: { id: 42 }, from: { language_code: "en" }, text: "look https://www.example.org/x" } };
   const r = await hook(env, upd, "s3cret", ctx);

@@ -9,6 +9,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 ### Fixed
 - Web: the donation button is at least 44 px tall on phones.
 
+### Tests
+- Bot test: the per-chat rate-limit key is a daily hash, and the test rejected any key containing the digits "42" (the test chat number). On some days the hash contains those digits by chance (30 November), which turned the gate and the Desktop CI red with no code fault. The test now checks the key's shape (`tg:` + 32 hex characters) and that it is not the plain chat number.
+
 ## 0.8.10 — 2026-11-28
 
 ### Fixed
