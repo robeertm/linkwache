@@ -175,7 +175,7 @@ Statt Cloudflare: derselbe Code als Node-Dienst im Container (`server/index.js`,
 
 **Update einspielen:** `scripts/aktualisieren.sh` holt die veröffentlichte Fassung, prüft sie und ruft `scripts/ausrollen.sh` (siehe unten) auf; mit `ADMIN_TOKEN` gibt es zusätzlich die Betreiberseite `/admin` mit Ein-Klick-Anfrage (`aktualisieren.sh --if-requested`). Der Server fragt einmal am Tag bei GitHub nach einer neueren Release und
 zeigt sie in `/api/health` als `"update": "<Version>"` und im Log (nur für den Betreiber, nie auf den öffentlichen Seiten);
-abschaltbar mit `UPDATE_CHECK=off` in `linkwache.env`.
+abschaltbar mit `UPDATE_CHECK=off` in `linkwache.env`. GitHub erlaubt ohne Anmeldung nur 60 Abfragen pro Stunde und Adresse; ist das Limit (z. B. durch andere Dienste hinter derselben Adresse) aufgebraucht, behält die Download-Seite die zuletzt gelesene Fassung (`data/release-cache.json`) und fragt erst nach dem Zurücksetzen wieder. Mit `UPDATE_GITHUB_TOKEN=<Token ohne Rechte>` in `linkwache.env` entfällt das Limit.
 **Abschalten:** `docker-compose down` im Stack-Ordner + Router-Weiterleitungen deaktivieren.
 
 ### Ausrollen mit einem Befehl

@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import worker from "../src/index.js";
 import { parseRelease, parseSums, fetchRelease, startUpdateCheck } from "../server/update.js";
 import { classify, detectOS, recommend, SAFARI_GUIDE } from "../src/downloads.js";
@@ -247,4 +249,28 @@ test("update check retries soon when the very first read fails (network not up r
   clearInterval(timer);
   assert.equal(calls, 2, "one failure, one retry, then done (APK present)");
   assert.ok(info.release && info.release.assets.length);
+});
+
+test("update check waits for the GitHub limit reset, keeps the cached release meanwhile and sends the optional token", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lw-cache-"));
+  const cacheFile = path.join(dir, "release-cache.json");
+  try {
+    // 1st run: a good read fills the cache.
+    let info = {};
+    let t = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, quick: 0, fetchFn: async () => ({ ok: true, json: async () => FIX, text: async () => "" }), cacheFile });
+    await until(() => info.release);
+    clearInterval(t);
+    assert.ok(fs.existsSync(cacheFile), "release is cached on disk");
+    // 2nd run (a restart): limit is used up -> the page keeps the cached release; the retry waits for the reset, then succeeds with the token.
+    const seen = [];
+    let calls = 0;
+    const limited = { ok: false, status: 403, headers: { get: (n) => ({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.ceil(Date.now() / 1000) + 1) })[n] ?? null } };
+    const fetchFn = async (url, opts) => { seen.push(opts.headers.authorization); return ++calls === 1 ? limited : { ok: true, json: async () => ({ ...FIX, tag_name: "v0.4.1" }), text: async () => "" }; };
+    info = {};
+    t = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, quick: 25, fetchFn, token: "tok", cacheFile });
+    assert.equal(info.release && info.release.version, FIX.tag_name.replace(/^v/, ""), "cached release is shown right after the start");
+    await until(() => calls >= 2 && info.release.version === "0.4.1", 20000);
+    clearInterval(t);
+    assert.deepEqual(seen.slice(0, 2), ["Bearer tok", "Bearer tok"]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

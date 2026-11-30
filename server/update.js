@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 // Update notice for the operator: asks GitHub once a day whether a newer release exists.
 // The result only shows up in /api/health ("update") and in the log, never on the public pages.
 // Switch off with UPDATE_CHECK=off. Nothing is installed automatically; the operator page (/admin, needs ADMIN_TOKEN) can file an update request that
@@ -41,18 +43,27 @@ export function parseSums(text) {
   return out;
 }
 
-async function getJson(repo, fetchFn) {
-  const r = await fetchFn(`https://api.github.com/repos/${repo}/releases/latest`, {
-    headers: { accept: "application/vnd.github+json", "user-agent": "linkwache-update-check" },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!r.ok) throw new Error("HTTP " + r.status);
+/** When GitHub says the anonymous limit is used up (403/429), when may we ask again? ms epoch, or 0 when it gave no hint. */
+function retryAfter(r) {
+  if (r.status !== 403 && r.status !== 429) return 0;
+  const h = (n) => (r.headers && typeof r.headers.get === "function" ? r.headers.get(n) : null);
+  const wait = Number(h("retry-after"));
+  if (wait > 0) return Date.now() + wait * 1000;
+  const reset = Number(h("x-ratelimit-reset"));
+  return reset > 0 && String(h("x-ratelimit-remaining")) === "0" ? reset * 1000 : 0;
+}
+
+async function getJson(repo, fetchFn, token = "") {
+  const headers = { accept: "application/vnd.github+json", "user-agent": "linkwache-update-check" };
+  if (token) headers.authorization = "Bearer " + token;   // optional: lifts the 60-per-hour limit per address
+  const r = await fetchFn(`https://api.github.com/repos/${repo}/releases/latest`, { headers, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { retryAt: retryAfter(r) });
   return r.json();
 }
 
 /** Latest release incl. assets; missing digests are filled from the SHA256SUMS.txt asset when there is one. */
-export async function fetchRelease(repo, fetchFn = fetch) {
-  const j = await getJson(repo, fetchFn);
+export async function fetchRelease(repo, fetchFn = fetch, token = "") {
+  const j = await getJson(repo, fetchFn, token);
   const rel = parseRelease(j);
   if (!rel) return null;
   const sums = rel.assets.find((a) => a.name === "SHA256SUMS.txt");
@@ -65,20 +76,31 @@ export async function fetchRelease(repo, fetchFn = fetch) {
   return rel;
 }
 
-export async function fetchLatest(repo, fetchFn = fetch) {
-  const j = await getJson(repo, fetchFn);
+export async function fetchLatest(repo, fetchFn = fetch, token = "") {
+  const j = await getJson(repo, fetchFn, token);
   return parseVersion(j.tag_name) ? String(j.tag_name).replace(/^v/, "") : null;
 }
 
 // info.latest is set only while a newer release exists; info.release always holds the latest published release (download page).
-export function startUpdateCheck(info, { current, repo, enabled = true, fetchFn = fetch, log = console.log, every = 3 * 3600000, quick = 5 * 60000 } = {}) { // every 3 h: assets attached after a release (APK, notarised macOS files) show up soon
+export function startUpdateCheck(info, { current, repo, enabled = true, fetchFn = fetch, log = console.log, every = 3 * 3600000, quick = 5 * 60000, token = "", cacheFile = "" } = {}) { // every 3 h: assets attached after a release (APK, notarised macOS files) show up soon
   if (!enabled || !repo) return null;
-  const again = () => { if (quick > 0) { const t = setTimeout(run, quick); t.unref?.(); } };
+  // After a start or a rate limit the page keeps showing the last release we read (kept on disk), not "being prepared".
+  if (cacheFile && !info.release) {
+    try { const c = JSON.parse(fs.readFileSync(cacheFile, "utf8"));   // the reduced form written below, not the raw GitHub JSON
+      if (c && parseVersion(c.version) && Array.isArray(c.assets)) info.release = c; } catch { /* no cache yet */ }
+  }
+  // Retry after `quick`; when GitHub named the moment its limit resets, wait for exactly that (asking earlier only fails again).
+  const again = (retryAt = 0) => {
+    if (quick <= 0) return;
+    const wait = retryAt > 0 ? Math.min(Math.max(retryAt - Date.now() + Math.min(5000, quick), quick), 70 * 60000) : quick;
+    const t = setTimeout(run, wait); t.unref?.();
+  };
   const run = async () => {
     try {
-      const rel = await fetchRelease(repo, fetchFn);
+      const rel = await fetchRelease(repo, fetchFn, token);
       const latest = rel ? rel.version : null;
       info.release = rel || undefined;   // read by the download page; never hard-coded there
+      if (rel && cacheFile) { try { fs.writeFileSync(cacheFile, JSON.stringify(rel)); } catch { /* read-only data dir: the cache is only a convenience */ } }
       const was = info.latest;
       info.checkedAt = new Date().toISOString();
       info.latest = latest && isNewer(latest, current) ? latest : undefined;
@@ -86,7 +108,7 @@ export function startUpdateCheck(info, { current, repo, enabled = true, fetchFn 
       // The Android APK is signed and attached some minutes AFTER the release appears: look again every
       // few minutes until it is there, so the download page never keeps saying "being prepared" for hours.
       if (!rel || !rel.assets.some((a) => /\.apk$/i.test(a.name))) again();
-    } catch { again(); /* offline, rate-limited or the network is not up yet right after a start: retry soon, then at the regular check */ }
+    } catch (e) { again(e && e.retryAt); /* offline, rate-limited or the network is not up yet right after a start: retry soon, then at the regular check */ }
   };
   run();
   const timer = setInterval(run, every);

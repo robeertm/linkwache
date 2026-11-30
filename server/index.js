@@ -257,4 +257,4 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, "0.0.0.0", () => console.log(`Linkwache (selbst gehostet) auf :${PORT}, Daten in ${DATA}, Seite ${env.SITE_URL}`));
 
-startUpdateCheck(UPDATE_INFO, { current: VERSION, repo: process.env.UPDATE_REPO || "robeertm/linkwache", enabled: UPDATE_ENABLED });
+startUpdateCheck(UPDATE_INFO, { current: VERSION, repo: process.env.UPDATE_REPO || "robeertm/linkwache", enabled: UPDATE_ENABLED, token: process.env.UPDATE_GITHUB_TOKEN || "", cacheFile: path.join(DATA, "release-cache.json") });
