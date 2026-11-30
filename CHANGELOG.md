@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- Web: the long example address on the shortcut page no longer sticks out of its step card on wide screens.
+
 ## 0.8.11 — 2026-11-30
 
 ### Fixed

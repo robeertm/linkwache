@@ -144,6 +144,7 @@ select.lang{font:inherit;font-size:.84rem;padding:.35rem .5rem;border:1px solid 
 .steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:10px 0}
 .step{padding:14px}
 .step h3{margin:0 0 6px;font-size:.98rem}.step p{margin:0;color:var(--leise);font-size:.9rem}
+.step code{overflow-wrap:anywhere}
 .error{background:#f871711a;border:1px solid #f8717155;color:var(--kritisch);border-radius:.8rem;padding:10px 12px;margin:10px 0}
 
 footer{margin-block:28px 34px;color:var(--leise);font-size:.88rem;border-top:1px solid var(--rand);padding-top:16px;text-align:center}
