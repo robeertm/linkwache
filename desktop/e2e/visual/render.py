@@ -2,7 +2,7 @@
 """Render every UI state of the desktop app at real window size, light and dark, in several
 languages, and report clipped text (elements whose content is wider than their box).
 
-    python desktop/e2e/visual/render.py <output dir> [--langs de,en,ru,tr] [--all-langs]
+    python desktop/e2e/visual/render.py <output dir> [--langs de,en,ru,tr] [--all-langs] [--min-size] [--theme light|dark] [--only text-in-state-name]
 
 Needs Python Playwright with Chromium. The app's commands are replaced by mock.js."""
 import json
@@ -19,6 +19,11 @@ TOAST = (440, 108)
 WARN = (580, 680)
 SETUP = (680, 640)
 SETTINGS = (820, 620)
+# smallest window a user can drag each one to (min_inner_size in desktop/src-tauri/src/ui.rs); --min-size renders these
+WARN_MIN = (480, 520)
+SETUP_MIN = (560, 540)
+SETTINGS_MIN = (700, 500)
+MIN_SIZES = {WARN: WARN_MIN, SETUP: SETUP_MIN, SETTINGS: SETTINGS_MIN}
 
 # name, page, size, extra query, action
 STATES = [
@@ -56,6 +61,7 @@ CLIP_JS = """
     if (!vis(el) || ['SCRIPT','STYLE','svg','path','circle','INPUT','SELECT','OPTION','MAIN','UL','TABLE','TBODY','TR'].includes(el.tagName)) continue;
     const s = getComputedStyle(el);
     if (s.overflowY === 'auto' || s.overflowY === 'scroll') continue;
+    if (el.classList.contains('idbox')) continue;   // random install id, cut with an ellipsis on purpose
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (!hasText) continue;
     if (el.scrollWidth > el.clientWidth + 1) out.push({ tag: el.tagName, cls: el.className, id: el.id, text: el.textContent.trim().slice(0, 80), sw: el.scrollWidth, cw: el.clientWidth });
@@ -78,12 +84,18 @@ def main():
         langs = sys.argv[sys.argv.index("--langs") + 1].split(",")
     if "--all-langs" in sys.argv:
         langs = ["de", "en", "tr", "pl", "ru", "es", "fr", "it"]
+    min_size = "--min-size" in sys.argv
     report = {}
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for theme in ["dark", "light"]:
+        themes = [sys.argv[sys.argv.index("--theme") + 1]] if "--theme" in sys.argv else ["dark", "light"]
+        for theme in themes:
             for lang in langs:
                 for name, page_file, (w, h), query, action in STATES:
+                    if "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1] not in name:
+                        continue
+                    if min_size:
+                        w, h = MIN_SIZES.get((w, h), (w, h))
                     ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, color_scheme=theme)
                     ctx.add_init_script(MOCK)
                     page = ctx.new_page()
@@ -105,11 +117,12 @@ def main():
                     ctx.close()
         browser.close()
     (out / "clip-report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
-    print(f"rendered {len(STATES)} states x {len(langs)} languages x 2 themes into {out}")
+    print(f"rendered {len(STATES)} states x {len(langs)} languages x {len(themes)} themes into {out}")
     print(f"clipped: {len(report)} screens" + ("" if not report else " — see clip-report.json"))
     for k, v in list(report.items())[:40]:
         print(" ", k, json.dumps(v, ensure_ascii=False)[:300])
+    return 1 if report else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

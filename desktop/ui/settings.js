@@ -71,6 +71,11 @@
     }
   }
 
+  // A long address may break after a dot or hyphen in a narrow window, never in the middle of a label.
+  function domainParts(d) {
+    if (!d) return ["–"];
+    return d.split(/(?<=[.-])/).flatMap((part, i) => (i ? [document.createElement("wbr"), part] : [part]));
+  }
   async function history() {
     let items = [];
     try { items = await LW.invoke("get_history"); } catch { items = []; }
@@ -78,7 +83,7 @@
     tb.textContent = "";
     for (const it of items) {
       const lvl = it.stufe ? LW.el("span", { class: "pill " + it.stufe }, LW.t(LEVEL[it.stufe] || LEVEL.offline)) : "–";
-      tb.append(LW.el("tr", {}, LW.el("td", { class: "t" }, LW.fmtTime(it.time, true)), LW.el("td", { class: "d", title: it.domain || "" }, it.domain || "–"), LW.el("td", {}, lvl), LW.el("td", {}, LW.t(ACTION[it.action] || ACTION.opened))));
+      tb.append(LW.el("tr", {}, LW.el("td", { class: "t" }, LW.fmtTime(it.time, true)), LW.el("td", { class: "d", title: it.domain || "" }, ...domainParts(it.domain)), LW.el("td", {}, lvl), LW.el("td", {}, LW.t(ACTION[it.action] || ACTION.opened))));
     }
     $("histempty").hidden = items.length > 0;
     $("hist").closest("table").hidden = items.length === 0;

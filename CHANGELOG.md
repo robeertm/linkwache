@@ -5,7 +5,11 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Fixed
+- Desktop app: in the smallest settings window (700 px) the history table was wider than its card in all eight languages, so the "Action" column was pushed out of view behind a sideways scroll. The date wraps over two lines, the result and action wrap, and long domains break after a dot or hyphen, so every column is visible in every language.
 - Web: the long example address on the shortcut page no longer sticks out of its step card on wide screens.
+
+### Tests
+- Desktop render check: `render.py --min-size` renders every window at the smallest size a user can drag it to (`--theme`, `--only` narrow the run) and now exits with an error when any text is clipped. Measured in all eight languages: settings, setup, warning and toast windows at their smallest size, the extension warning and options pages at 390 and 480 px, and the website pages at 390 px — only the history table had overflow.
 
 ## 0.8.11 — 2026-11-30
 
