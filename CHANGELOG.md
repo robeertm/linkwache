@@ -7,6 +7,10 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 ## 0.8.12 — 2026-11-30
 
 ### Fixed
+- Error and empty states now say what to do next, in all eight languages, on every surface:
+  - Web: "check failed" gets a next step; an internal server error is a plain localized sentence instead of a raw German message; the web page gives up after 25 s with its own "taking too long" text instead of waiting forever.
+  - Desktop app, Android app, browser extension: reasons "no answer in 6 s", "no connection", "server error", "installation id / origin refused" and "no server address" end with an instruction (check the connection, try again later, enter an address in the settings).
+  - Empty history, empty allowlist and empty "opened despite a warning" log explain what will appear there and how to fill it.
 - Web: the long example address on the shortcut page no longer sticks out of its step card on wide screens.
 
 ## 0.8.11 — 2026-11-30

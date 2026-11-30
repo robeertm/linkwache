@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Aktiv – Links werden geprüft</string>
     <string name="lw_set_allow_bad" formatted="false">Das lässt sich nicht eintragen. Sonderzeichen und IP-Adressen sind nicht erlaubt.</string>
     <string name="lw_set_allow_builtin" formatted="false">Außerdem eingebaut: eine kurze Liste sehr großer Seiten (Suchmaschinen, Webmail, Lexika).</string>
-    <string name="lw_set_allow_empty" formatted="false">Noch keine Domains eingetragen.</string>
+    <string name="lw_set_allow_empty" formatted="false">Noch keine Domains eingetragen. Füge eine Domain hinzu, wenn eine Seite ohne Prüfung öffnen soll.</string>
     <string name="lw_set_allow_p" formatted="false">Links zu diesen Domains öffnen sich ohne Serverprüfung, samt ihrer Subdomains. Nachgeahmte Adressen passen nie.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Standard-Webbrowser</string>
     <string name="lw_set_default_no" formatted="false">Die Linkwache ist nicht Standard – Links umgehen die Prüfung.</string>
     <string name="lw_set_default_yes" formatted="false">Die Linkwache ist Standard – Links werden geprüft.</string>
     <string name="lw_set_forward" formatted="false">Geprüfte Links öffnen in</string>
-    <string name="lw_set_hist_empty" formatted="false">Noch keine Prüfungen.</string>
+    <string name="lw_set_hist_empty" formatted="false">Noch keine Prüfungen. Jeder geöffnete Link wird hier aufgelistet.</string>
     <string name="lw_set_hist_p" formatted="false">Die letzten 200 Prüfungen. Nur auf diesem Handy gespeichert.</string>
     <string name="lw_set_pause_h" formatted="false">Prüfung</string>
     <string name="lw_set_pause_p" formatted="false">Während der Pause öffnen sich Links ohne Prüfung.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Prüfung auf diesem Handy</string>
     <string name="lw_warn_local_none" formatted="false">Die Prüfung auf diesem Handy hat keine Warnzeichen gefunden. Das ist keine vollständige Prüfung.</string>
     <string name="lw_warn_nofindings" formatted="false">Keine Einzelheiten verfügbar.</string>
-    <string name="lw_warn_reason_network" formatted="false">Es besteht keine Verbindung zum Server.</string>
+    <string name="lw_warn_reason_network" formatted="false">Es besteht keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es noch einmal.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Es ist keine Serveradresse eingetragen. Trag sie in den Einstellungen ein.</string>
     <string name="lw_warn_reason_rate" formatted="false">Zu viele Prüfungen in kurzer Zeit. Bitte kurz warten.</string>
-    <string name="lw_warn_reason_server" formatted="false">Der Server hat einen Fehler gemeldet.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Der Server hat nicht innerhalb von 6 Sekunden geantwortet.</string>
+    <string name="lw_warn_reason_server" formatted="false">Der Server hat einen Fehler gemeldet. Bitte später noch einmal versuchen.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Der Server hat nicht innerhalb von 6 Sekunden geantwortet. Bitte später noch einmal versuchen.</string>
     <string name="lw_warn_source_allowlist" formatted="false">Auf deiner Positivliste</string>
     <string name="lw_warn_source_cache" formatted="false">Ergebnis einer früheren Prüfung</string>
     <string name="lw_warn_source_local" formatted="false">Prüfung auf diesem Handy</string>

@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Włączone – linki są sprawdzane</string>
     <string name="lw_set_allow_bad" formatted="false">Tego nie można dodać. Znaki specjalne i adresy IP są niedozwolone.</string>
     <string name="lw_set_allow_builtin" formatted="false">Wbudowana jest też krótka lista bardzo dużych stron (wyszukiwarki, poczta internetowa, encyklopedie).</string>
-    <string name="lw_set_allow_empty" formatted="false">Nie dodano jeszcze żadnych domen.</string>
+    <string name="lw_set_allow_empty" formatted="false">Nie dodano jeszcze żadnych domen. Dodaj domenę, jeśli strona ma się otwierać bez sprawdzania.</string>
     <string name="lw_set_allow_p" formatted="false">Linki do tych domen otwierają się bez sprawdzenia przez serwer, razem z ich subdomenami. Podobnie wyglądające adresy nigdy nie pasują.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Domyślna przeglądarka internetowa</string>
     <string name="lw_set_default_no" formatted="false">Linkwache nie jest domyślna – linki omijają sprawdzanie.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache jest domyślna – linki są sprawdzane.</string>
     <string name="lw_set_forward" formatted="false">Otwieraj sprawdzone linki w</string>
-    <string name="lw_set_hist_empty" formatted="false">Brak sprawdzeń.</string>
+    <string name="lw_set_hist_empty" formatted="false">Brak sprawdzeń. Każdy otwarty link pojawi się tutaj.</string>
     <string name="lw_set_hist_p" formatted="false">Ostatnie 200 sprawdzeń. Przechowywane tylko na tym telefonie.</string>
     <string name="lw_set_pause_h" formatted="false">Sprawdzanie</string>
     <string name="lw_set_pause_p" formatted="false">Podczas pauzy linki otwierają się bez sprawdzenia.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Sprawdzenie lokalne</string>
     <string name="lw_warn_local_none" formatted="false">Sprawdzenie lokalne nie wykazało oznak ostrzegawczych. To nie jest pełne sprawdzenie.</string>
     <string name="lw_warn_nofindings" formatted="false">Brak szczegółów.</string>
-    <string name="lw_warn_reason_network" formatted="false">Brak połączenia z serwerem.</string>
+    <string name="lw_warn_reason_network" formatted="false">Brak połączenia z serwerem. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Nie ustawiono adresu serwera. Dodaj go w ustawieniach.</string>
     <string name="lw_warn_reason_rate" formatted="false">Zbyt wiele sprawdzeń w krótkim czasie. Poczekaj chwilę.</string>
-    <string name="lw_warn_reason_server" formatted="false">Serwer zgłosił błąd.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Serwer nie odpowiedział w ciągu 6 sekund.</string>
+    <string name="lw_warn_reason_server" formatted="false">Serwer zgłosił błąd. Spróbuj ponownie później.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Serwer nie odpowiedział w ciągu 6 sekund. Spróbuj ponownie później.</string>
     <string name="lw_warn_source_allowlist" formatted="false">Jest na twojej liście dozwolonych</string>
     <string name="lw_warn_source_cache" formatted="false">Wynik wcześniejszego sprawdzenia</string>
     <string name="lw_warn_source_local" formatted="false">Sprawdzenie lokalne na tym telefonie</string>
