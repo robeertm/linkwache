@@ -55,7 +55,7 @@ test("fetchRelease fills missing digests from SHA256SUMS.txt", async () => {
 test("update check keeps the release for the download page", async () => {
   const info = {};
   const timer = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, fetchFn: async () => ({ ok: true, json: async () => FIX, text: async () => "" }) });
-  await new Promise((r) => setTimeout(r, 20));
+  await until(() => info.release);
   clearInterval(timer);
   assert.equal(info.release.version, "0.5.0");
   assert.equal(info.latest, "0.5.0");
@@ -214,6 +214,15 @@ test("Android: install help with a QR code to this page (not on an Android phone
   assert.ok(!none.includes("<svg class=\"qr\""), "no QR without a public https address");
 });
 
+// Wait for a condition instead of a fixed sleep (slow CI / loaded Pi); fails after 20 s with a clear message.
+async function until(cond, ms = 20000) {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error("condition not reached within " + ms + " ms");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
 test("update check looks again soon while the release has no APK yet, and stops once it is attached", async () => {
   const noApk = FIX;
   const withApk = { ...FIX, assets: [...FIX.assets, { name: "Linkwache-android-0.5.0.apk", size: 1, browser_download_url: "https://github.com/x/y/a.apk", digest: "sha256:" + "d1".repeat(32) }] };
@@ -221,7 +230,8 @@ test("update check looks again soon while the release has no APK yet, and stops 
   const fetchFn = async () => ({ ok: true, json: async () => (++calls >= 3 ? withApk : noApk), text: async () => "" });
   const info = {};
   const timer = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, quick: 25, fetchFn });
-  await new Promise((r) => setTimeout(r, 400));
+  await until(() => calls >= 3);                          // progress, not the clock: a loaded machine may need seconds
+  await new Promise((r) => setTimeout(r, 200));           // settle: the APK is there, so there must be no 4th read
   clearInterval(timer);
   assert.equal(calls, 3, "two quick re-reads, then no more");
   assert.ok(info.release.assets.some((a) => /\.apk$/.test(a.name)));
@@ -232,7 +242,8 @@ test("update check retries soon when the very first read fails (network not up r
   const fetchFn = async (url) => { if (/api\.github\.com/.test(url) && ++calls === 1) throw new Error("ENOTFOUND"); return { ok: true, json: async () => ({ ...FIX, assets: [...FIX.assets, { name: "Linkwache-android-0.5.0.apk", size: 1, browser_download_url: "https://github.com/x/y/a.apk", digest: "sha256:" + "d1".repeat(32) }] }), text: async () => "" }; };
   const info = {};
   const timer = startUpdateCheck(info, { current: "0.4.0", repo: "x/y", log() {}, every: 3600000, quick: 25, fetchFn });
-  await new Promise((r) => setTimeout(r, 300));
+  await until(() => info.release && info.release.assets.length);
+  await new Promise((r) => setTimeout(r, 200));
   clearInterval(timer);
   assert.equal(calls, 2, "one failure, one retry, then done (APK present)");
   assert.ok(info.release && info.release.assets.length);

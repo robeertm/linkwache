@@ -54,7 +54,7 @@ test("update check: newer release is reported, same or failing is silent, off do
   const run = async (opts) => {
     const info = {}, logs = [];
     const timer = startUpdateCheck(info, { current: "0.3.0", repo: "x/y", log: (m) => logs.push(m), every: 3600000, ...opts });
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 250)); // generous: a loaded machine delays the first read
     if (timer) clearInterval(timer);
     return { info, logs, timer };
   };
