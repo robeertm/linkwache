@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Active – links are checked</string>
     <string name="lw_set_allow_bad" formatted="false">This cannot be added. Special characters and IP addresses are not allowed.</string>
     <string name="lw_set_allow_builtin" formatted="false">Also built in: a short list of very large sites (search engines, webmail, encyclopedias).</string>
-    <string name="lw_set_allow_empty" formatted="false">No domains added yet.</string>
+    <string name="lw_set_allow_empty" formatted="false">No domains added yet. Add a domain if a site should open without a check.</string>
     <string name="lw_set_allow_p" formatted="false">Links to these domains open without a server check, including their subdomains. Look-alike addresses never match.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Default web browser</string>
     <string name="lw_set_default_no" formatted="false">Linkwache is not the default – links bypass the check.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache is the default – links are checked.</string>
     <string name="lw_set_forward" formatted="false">Open checked links in</string>
-    <string name="lw_set_hist_empty" formatted="false">No checks yet.</string>
+    <string name="lw_set_hist_empty" formatted="false">No checks yet. Every link you open is listed here.</string>
     <string name="lw_set_hist_p" formatted="false">The last 200 checks. Stored only on this phone.</string>
     <string name="lw_set_pause_h" formatted="false">Checking</string>
     <string name="lw_set_pause_p" formatted="false">While paused, links open without a check.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Local check</string>
     <string name="lw_warn_local_none" formatted="false">The local check found no warning signs. That is not a full check.</string>
     <string name="lw_warn_nofindings" formatted="false">No details available.</string>
-    <string name="lw_warn_reason_network" formatted="false">There is no connection to the server.</string>
+    <string name="lw_warn_reason_network" formatted="false">There is no connection to the server. Check your internet connection and try again.</string>
     <string name="lw_warn_reason_noserver" formatted="false">No server address is set. Add one in the settings.</string>
     <string name="lw_warn_reason_rate" formatted="false">Too many checks in a short time. Please wait a moment.</string>
-    <string name="lw_warn_reason_server" formatted="false">The server reported an error.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">The server did not answer within 6 seconds.</string>
+    <string name="lw_warn_reason_server" formatted="false">The server reported an error. Please try again later.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">The server did not answer within 6 seconds. Please try again later.</string>
     <string name="lw_warn_source_allowlist" formatted="false">On your allowlist</string>
     <string name="lw_warn_source_cache" formatted="false">Result of an earlier check</string>
     <string name="lw_warn_source_local" formatted="false">Local check on this phone</string>

@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Activa – se comprueban los enlaces</string>
     <string name="lw_set_allow_bad" formatted="false">No se puede añadir. No se permiten caracteres especiales ni direcciones IP.</string>
     <string name="lw_set_allow_builtin" formatted="false">También incluida: una lista corta de sitios muy grandes (buscadores, correo web, enciclopedias).</string>
-    <string name="lw_set_allow_empty" formatted="false">Aún no has añadido dominios.</string>
+    <string name="lw_set_allow_empty" formatted="false">Aún no has añadido dominios. Añade un dominio si un sitio debe abrirse sin comprobación.</string>
     <string name="lw_set_allow_p" formatted="false">Los enlaces a estos dominios se abren sin comprobación del servidor, subdominios incluidos. Las direcciones parecidas nunca coinciden.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Navegador web predeterminado</string>
     <string name="lw_set_default_no" formatted="false">Linkwache no es la predeterminada – los enlaces se saltan la comprobación.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache es la predeterminada – se comprueban los enlaces.</string>
     <string name="lw_set_forward" formatted="false">Abrir los enlaces comprobados en</string>
-    <string name="lw_set_hist_empty" formatted="false">Aún no hay comprobaciones.</string>
+    <string name="lw_set_hist_empty" formatted="false">Aún no hay comprobaciones. Cada enlace que abras aparecerá aquí.</string>
     <string name="lw_set_hist_p" formatted="false">Las últimas 200 comprobaciones. Se guardan solo en este teléfono.</string>
     <string name="lw_set_pause_h" formatted="false">Comprobación</string>
     <string name="lw_set_pause_p" formatted="false">En pausa, los enlaces se abren sin comprobar.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Comprobación local</string>
     <string name="lw_warn_local_none" formatted="false">La comprobación local no encontró señales de alerta. No es una comprobación completa.</string>
     <string name="lw_warn_nofindings" formatted="false">No hay detalles disponibles.</string>
-    <string name="lw_warn_reason_network" formatted="false">No hay conexión con el servidor.</string>
+    <string name="lw_warn_reason_network" formatted="false">No hay conexión con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
     <string name="lw_warn_reason_noserver" formatted="false">No hay ninguna dirección de servidor. Añade una en los ajustes.</string>
     <string name="lw_warn_reason_rate" formatted="false">Demasiadas comprobaciones en poco tiempo. Espera un momento.</string>
-    <string name="lw_warn_reason_server" formatted="false">El servidor notificó un error.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">El servidor no respondió en 6 segundos.</string>
+    <string name="lw_warn_reason_server" formatted="false">El servidor notificó un error. Inténtalo de nuevo más tarde.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">El servidor no respondió en 6 segundos. Inténtalo de nuevo más tarde.</string>
     <string name="lw_warn_source_allowlist" formatted="false">Está en tu lista de permitidos</string>
     <string name="lw_warn_source_cache" formatted="false">Resultado de una comprobación anterior</string>
     <string name="lw_warn_source_local" formatted="false">Comprobación local en este teléfono</string>

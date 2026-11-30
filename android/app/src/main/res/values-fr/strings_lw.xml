@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Active – les liens sont vérifiés</string>
     <string name="lw_set_allow_bad" formatted="false">Impossible de l’ajouter. Les caractères spéciaux et les adresses IP ne sont pas autorisés.</string>
     <string name="lw_set_allow_builtin" formatted="false">Également intégrée : une courte liste de très grands sites (moteurs de recherche, messageries web, encyclopédies).</string>
-    <string name="lw_set_allow_empty" formatted="false">Aucun domaine ajouté pour l’instant.</string>
+    <string name="lw_set_allow_empty" formatted="false">Aucun domaine ajouté pour l’instant. Ajoutez un domaine si un site doit s’ouvrir sans vérification.</string>
     <string name="lw_set_allow_p" formatted="false">Les liens vers ces domaines s’ouvrent sans vérification par le serveur, sous-domaines compris. Les adresses qui y ressemblent ne correspondent jamais.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Navigateur web par défaut</string>
     <string name="lw_set_default_no" formatted="false">Linkwache n’est pas par défaut – les liens contournent la vérification.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache est par défaut – les liens sont vérifiés.</string>
     <string name="lw_set_forward" formatted="false">Ouvrir les liens vérifiés dans</string>
-    <string name="lw_set_hist_empty" formatted="false">Aucune vérification pour l’instant.</string>
+    <string name="lw_set_hist_empty" formatted="false">Aucune vérification pour l’instant. Chaque lien ouvert apparaîtra ici.</string>
     <string name="lw_set_hist_p" formatted="false">Les 200 dernières vérifications. Stockées uniquement sur ce téléphone.</string>
     <string name="lw_set_pause_h" formatted="false">Vérification</string>
     <string name="lw_set_pause_p" formatted="false">Pendant la pause, les liens s’ouvrent sans vérification.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Vérification locale</string>
     <string name="lw_warn_local_none" formatted="false">La vérification locale n’a trouvé aucun signe d’alerte. Ce n’est pas une vérification complète.</string>
     <string name="lw_warn_nofindings" formatted="false">Aucun détail disponible.</string>
-    <string name="lw_warn_reason_network" formatted="false">Pas de connexion au serveur.</string>
+    <string name="lw_warn_reason_network" formatted="false">Pas de connexion au serveur. Vérifiez votre connexion internet et réessayez.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Aucune adresse de serveur n’est définie. Ajoutes-en une dans les réglages.</string>
     <string name="lw_warn_reason_rate" formatted="false">Trop de vérifications en peu de temps. Patiente un instant.</string>
-    <string name="lw_warn_reason_server" formatted="false">Le serveur a signalé une erreur.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Le serveur n’a pas répondu en 6 secondes.</string>
+    <string name="lw_warn_reason_server" formatted="false">Le serveur a signalé une erreur. Réessayez plus tard.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Le serveur n’a pas répondu en 6 secondes. Réessayez plus tard.</string>
     <string name="lw_warn_source_allowlist" formatted="false">Dans ta liste autorisée</string>
     <string name="lw_warn_source_cache" formatted="false">Résultat d’une vérification précédente</string>
     <string name="lw_warn_source_local" formatted="false">Vérification locale sur ce téléphone</string>

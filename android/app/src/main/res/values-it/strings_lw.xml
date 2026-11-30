@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Attivo – i link vengono controllati</string>
     <string name="lw_set_allow_bad" formatted="false">Impossibile aggiungerlo. Caratteri speciali e indirizzi IP non sono ammessi.</string>
     <string name="lw_set_allow_builtin" formatted="false">Incluso anche: un breve elenco di siti molto grandi (motori di ricerca, webmail, enciclopedie).</string>
-    <string name="lw_set_allow_empty" formatted="false">Nessun dominio aggiunto finora.</string>
+    <string name="lw_set_allow_empty" formatted="false">Nessun dominio aggiunto finora. Aggiungi un dominio se un sito deve aprirsi senza controllo.</string>
     <string name="lw_set_allow_p" formatted="false">I link a questi domini si aprono senza controllo del server, sottodomini compresi. Gli indirizzi dall’aspetto simile non corrispondono mai.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Browser web predefinito</string>
     <string name="lw_set_default_no" formatted="false">Linkwache non è quella predefinita – i link aggirano il controllo.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache è quella predefinita – i link vengono controllati.</string>
     <string name="lw_set_forward" formatted="false">Apri i link controllati in</string>
-    <string name="lw_set_hist_empty" formatted="false">Ancora nessun controllo.</string>
+    <string name="lw_set_hist_empty" formatted="false">Ancora nessun controllo. Ogni link aperto comparirà qui.</string>
     <string name="lw_set_hist_p" formatted="false">Gli ultimi 200 controlli. Salvati solo su questo telefono.</string>
     <string name="lw_set_pause_h" formatted="false">Controllo</string>
     <string name="lw_set_pause_p" formatted="false">In pausa, i link si aprono senza controllo.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Controllo locale</string>
     <string name="lw_warn_local_none" formatted="false">Il controllo locale non ha trovato segnali d’allarme. Non è un controllo completo.</string>
     <string name="lw_warn_nofindings" formatted="false">Nessun dettaglio disponibile.</string>
-    <string name="lw_warn_reason_network" formatted="false">Nessuna connessione al server.</string>
+    <string name="lw_warn_reason_network" formatted="false">Nessuna connessione al server. Controlla la connessione a internet e riprova.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Non è impostato nessun indirizzo del server. Aggiungine uno nelle impostazioni.</string>
     <string name="lw_warn_reason_rate" formatted="false">Troppi controlli in poco tempo. Aspetta un momento.</string>
-    <string name="lw_warn_reason_server" formatted="false">Il server ha segnalato un errore.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Il server non ha risposto entro 6 secondi.</string>
+    <string name="lw_warn_reason_server" formatted="false">Il server ha segnalato un errore. Riprova più tardi.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Il server non ha risposto entro 6 secondi. Riprova più tardi.</string>
     <string name="lw_warn_source_allowlist" formatted="false">Nella tua lista consentita</string>
     <string name="lw_warn_source_cache" formatted="false">Risultato di un controllo precedente</string>
     <string name="lw_warn_source_local" formatted="false">Controllo locale su questo telefono</string>

@@ -38,7 +38,7 @@ function langSwitch(lang, path) {
 
 export function page({ lang, title, body, env, noindex = false, extraHead = "", path = "/", client = {} }) {
   const cfg = { lang, ...client, s: { checking: t(lang, "home.checking"), check: t(lang, "home.check"), copied: t(lang, "r.copied"), copy: t(lang, "r.copy"),
-    wait: t(lang, "wait.check"), clip: t(lang, "err.clip"), net: t(lang, "err.net"), fail: t(lang, "err.fail") } };
+    wait: t(lang, "wait.check"), clip: t(lang, "err.clip"), net: t(lang, "err.net"), fail: t(lang, "err.fail"), timeout: t(lang, "err.timeout") } };
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>

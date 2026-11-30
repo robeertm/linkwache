@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Включена – ссылки проверяются</string>
     <string name="lw_set_allow_bad" formatted="false">Это нельзя добавить. Специальные символы и IP-адреса не допускаются.</string>
     <string name="lw_set_allow_builtin" formatted="false">Также встроен короткий список очень крупных сайтов (поисковики, веб-почта, энциклопедии).</string>
-    <string name="lw_set_allow_empty" formatted="false">Домены ещё не добавлены.</string>
+    <string name="lw_set_allow_empty" formatted="false">Домены ещё не добавлены. Добавьте домен, если сайт должен открываться без проверки.</string>
     <string name="lw_set_allow_p" formatted="false">Ссылки на эти домены открываются без проверки сервером, вместе с их поддоменами. Похожие по написанию адреса никогда не совпадают.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Браузер по умолчанию</string>
     <string name="lw_set_default_no" formatted="false">Linkwache не выбрана по умолчанию – ссылки идут мимо проверки.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache выбрана по умолчанию – ссылки проверяются.</string>
     <string name="lw_set_forward" formatted="false">Открывать проверенные ссылки в</string>
-    <string name="lw_set_hist_empty" formatted="false">Проверок пока нет.</string>
+    <string name="lw_set_hist_empty" formatted="false">Проверок пока нет. Каждая открытая ссылка появится здесь.</string>
     <string name="lw_set_hist_p" formatted="false">Последние 200 проверок. Хранятся только на этом телефоне.</string>
     <string name="lw_set_pause_h" formatted="false">Проверка</string>
     <string name="lw_set_pause_p" formatted="false">Во время паузы ссылки открываются без проверки.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Локальная проверка</string>
     <string name="lw_warn_local_none" formatted="false">Локальная проверка не нашла признаков опасности. Это не полная проверка.</string>
     <string name="lw_warn_nofindings" formatted="false">Подробностей нет.</string>
-    <string name="lw_warn_reason_network" formatted="false">Нет соединения с сервером.</string>
+    <string name="lw_warn_reason_network" formatted="false">Нет соединения с сервером. Проверьте подключение к интернету и повторите попытку.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Адрес сервера не задан. Добавь его в настройках.</string>
     <string name="lw_warn_reason_rate" formatted="false">Слишком много проверок за короткое время. Подожди немного.</string>
-    <string name="lw_warn_reason_server" formatted="false">Сервер сообщил об ошибке.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Сервер не ответил в течение 6 секунд.</string>
+    <string name="lw_warn_reason_server" formatted="false">Сервер сообщил об ошибке. Повторите попытку позже.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Сервер не ответил в течение 6 секунд. Повторите попытку позже.</string>
     <string name="lw_warn_source_allowlist" formatted="false">В твоём списке разрешённых</string>
     <string name="lw_warn_source_cache" formatted="false">Результат предыдущей проверки</string>
     <string name="lw_warn_source_local" formatted="false">Локальная проверка на этом телефоне</string>

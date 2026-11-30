@@ -157,14 +157,14 @@
     <string name="lw_set_active" formatted="false">Etkin – bağlantılar kontrol ediliyor</string>
     <string name="lw_set_allow_bad" formatted="false">Bu eklenemez. Özel karakterlere ve IP adreslerine izin verilmez.</string>
     <string name="lw_set_allow_builtin" formatted="false">Ayrıca yerleşik: çok büyük sitelerden oluşan kısa bir liste (arama motorları, web postası, ansiklopediler).</string>
-    <string name="lw_set_allow_empty" formatted="false">Henüz alan adı eklenmedi.</string>
+    <string name="lw_set_allow_empty" formatted="false">Henüz alan adı eklenmedi. Bir site kontrolsüz açılsın istiyorsan bir alan adı ekle.</string>
     <string name="lw_set_allow_p" formatted="false">Bu alan adlarına giden bağlantılar, alt alan adları dahil, sunucu kontrolü olmadan açılır. Benzer görünen adresler asla eşleşmez.</string>
     <string name="lw_set_allow_placeholder" formatted="false">example.com</string>
     <string name="lw_set_default_h" formatted="false">Varsayılan web tarayıcısı</string>
     <string name="lw_set_default_no" formatted="false">Linkwache varsayılan değil – bağlantılar kontrolü atlıyor.</string>
     <string name="lw_set_default_yes" formatted="false">Linkwache varsayılan – bağlantılar kontrol ediliyor.</string>
     <string name="lw_set_forward" formatted="false">Kontrol edilen bağlantıları şurada aç</string>
-    <string name="lw_set_hist_empty" formatted="false">Henüz kontrol yok.</string>
+    <string name="lw_set_hist_empty" formatted="false">Henüz kontrol yok. Açtığın her bağlantı burada listelenir.</string>
     <string name="lw_set_hist_p" formatted="false">Son 200 kontrol. Yalnızca bu telefonda saklanır.</string>
     <string name="lw_set_pause_h" formatted="false">Kontrol</string>
     <string name="lw_set_pause_p" formatted="false">Duraklatılmışken bağlantılar kontrol edilmeden açılır.</string>
@@ -227,11 +227,11 @@
     <string name="lw_warn_local" formatted="false">Yerel kontrol</string>
     <string name="lw_warn_local_none" formatted="false">Yerel kontrol uyarı işareti bulmadı. Bu tam bir kontrol değildir.</string>
     <string name="lw_warn_nofindings" formatted="false">Ayrıntı yok.</string>
-    <string name="lw_warn_reason_network" formatted="false">Sunucuyla bağlantı yok.</string>
+    <string name="lw_warn_reason_network" formatted="false">Sunucuyla bağlantı yok. İnternet bağlantını kontrol et ve tekrar dene.</string>
     <string name="lw_warn_reason_noserver" formatted="false">Sunucu adresi ayarlanmamış. Ayarlardan bir adres ekle.</string>
     <string name="lw_warn_reason_rate" formatted="false">Kısa sürede çok fazla kontrol yapıldı. Lütfen biraz bekle.</string>
-    <string name="lw_warn_reason_server" formatted="false">Sunucu bir hata bildirdi.</string>
-    <string name="lw_warn_reason_timeout" formatted="false">Sunucu 6 saniye içinde yanıt vermedi.</string>
+    <string name="lw_warn_reason_server" formatted="false">Sunucu bir hata bildirdi. Lütfen daha sonra tekrar dene.</string>
+    <string name="lw_warn_reason_timeout" formatted="false">Sunucu 6 saniye içinde yanıt vermedi. Lütfen daha sonra tekrar dene.</string>
     <string name="lw_warn_source_allowlist" formatted="false">İzin listende</string>
     <string name="lw_warn_source_cache" formatted="false">Daha önceki bir kontrolün sonucu</string>
     <string name="lw_warn_source_local" formatted="false">Bu telefonda yerel kontrol</string>

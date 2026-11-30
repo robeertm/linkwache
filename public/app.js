@@ -53,15 +53,18 @@
     go.disabled = true; go.textContent = S.checking || "…";
     out.hidden = false;
     out.innerHTML = '<div class="pending">' + esc(S.wait || "…") + "</div>";
+    const ac = new AbortController();
+    const cut = setTimeout(() => ac.abort(), 25000);
     try {
-      const r = await fetch("/api/check?lang=" + LW.lang, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: text, lang: LW.lang }) });
+      const r = await fetch("/api/check?lang=" + LW.lang, { signal: ac.signal, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: text, lang: LW.lang }) });
       const j = await r.json();
       if (!r.ok || j.error) { showError(j.error || S.fail || "Error"); return; }
       render(j);
       out.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
-      showError(S.net || "Offline");
+      showError(e && e.name === "AbortError" ? (S.timeout || S.net || "Timeout") : (S.net || "Offline"));
     } finally {
+      clearTimeout(cut);
       go.disabled = false; go.textContent = S.check || "Check";
     }
   }
