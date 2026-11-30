@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.14 — 2026-11-30
+
 ### Fixed
 - Self-hosted server: when GitHub's anonymous rate limit (shared by every service behind the same address) was used up, the download page said "downloads are being prepared" and offered no file, and stayed that way after a restart. The server now keeps the last release it read on disk (`release-cache.json`), shows it right after a start, waits for the moment GitHub says the limit resets instead of retrying blindly, reads the release page on github.com (which has no such limit) when the API refuses, and accepts an optional `UPDATE_GITHUB_TOKEN` that lifts the limit.
 
