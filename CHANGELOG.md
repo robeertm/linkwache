@@ -11,7 +11,6 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 ### Tests
 - Desktop render check: `render.py --min-size` renders every window at the smallest size a user can drag it to (`--theme`, `--only` narrow the run) and now exits with an error when any text is clipped. Measured in all eight languages: settings, setup, warning and toast windows at their smallest size, the extension warning and options pages at 390 and 480 px, and the website pages at 390 px — only the history table had overflow.
 
-
 ## 0.8.12 — 2026-11-30
 
 ### Fixed
