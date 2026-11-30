@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.13 — 2026-11-30
+
 ### Fixed
 - Web: verdict and finding colours reach WCAG AA contrast in light mode (dedicated text colours for red/amber/green); findings carry a symbol (✕ ! ✓ i) plus a screen-reader label instead of a colour-only dot.
 - Desktop app: in the smallest settings window (700 px) the history table was wider than its card in all eight languages, so the "Action" column was pushed out of view behind a sideways scroll. The date wraps over two lines, the result and action wrap, and long domains break after a dot or hyphen, so every column is visible in every language.
