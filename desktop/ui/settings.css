@@ -43,3 +43,11 @@ table.hist{width:100%;border-collapse:collapse;font-size:.88rem}
 .tablewrap{overflow-x:auto}
 .hist th,.hist td{padding:8px 9px}
 .hist td.d{max-width:196px}
+/* Smallest settings window (700 px wide, 438 px card): the history table must fit without sideways scrolling in every
+   language — date over time, shorter domain, wrapping result and action. Measured with render.py --min-size. */
+@media (max-width:780px){
+  .hist td.t{white-space:normal;width:4.6rem}
+  .hist td.d{white-space:normal;overflow-wrap:anywhere;max-width:none;min-width:7.5rem}
+  .hist th,.hist td{padding:8px 7px}
+  .hist .pill{display:inline-block}
+}
