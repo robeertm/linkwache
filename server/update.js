@@ -115,7 +115,7 @@ export async function fetchLatest(repo, fetchFn = fetch, token = "") {
 }
 
 // info.latest is set only while a newer release exists; info.release always holds the latest published release (download page).
-export function startUpdateCheck(info, { current, repo, enabled = true, fetchFn = fetch, log = console.log, every = 3 * 3600000, quick = 5 * 60000, token = "", cacheFile = "" } = {}) { // every 3 h: assets attached after a release (APK, notarised macOS files) show up soon
+export function startUpdateCheck(info, { current, repo, enabled = true, fetchFn = fetch, log = console.log, every = 20 * 60000, quick = 5 * 60000, token = "", cacheFile = "" } = {}) { // every 20 min: a new release (and the assets attached after it: APK, notarised macOS files) show up on the download page soon; the page read has no rate limit, the API is only asked first
   if (!enabled || !repo) return null;
   // After a start or a rate limit the page keeps showing the last release we read (kept on disk), not "being prepared".
   if (cacheFile && !info.release) {
