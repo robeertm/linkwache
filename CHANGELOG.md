@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Tests
+- Desktop CI: noted that after repeated refused re-runs of a macOS job, a fresh commit touching the workflow (new runner request) is the way to get a Desktop run for the commit under release.
+
 ## 0.8.15 — 2026-12-01
 
 ### Tests
