@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.15 — 2026-12-01
+
 ### Tests
 - Desktop CI: documented that a macOS job failing with "not acquired by Runner" (hosted-runner capacity) is an infrastructure outage, not a test failure; re-run the failed job instead of touching tests.
 - Documentation: `docs/DESKTOP.md` section 10 describes the macOS capacity case and how the release gate reads the Desktop run (commit run, else latest completed run on `main`).
