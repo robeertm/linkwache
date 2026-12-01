@@ -9,7 +9,6 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ### Tests
 - Gate tests with a stand-in GitHub: not acquired then green, not acquired then a real red, runner refused three times, exit state of the gate.
-- Desktop CI: noted that after repeated refused re-runs of a macOS job, a fresh commit touching the workflow (new runner request) is the way to get a Desktop run for the commit under release.
 
 ## 0.8.15 — 2026-12-01
 
