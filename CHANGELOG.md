@@ -4,7 +4,11 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- Release gate: a CI run that only failed because GitHub never gave a job a hosted runner ("not acquired by Runner": no steps, no runner) is no longer a red gate. `scripts/vor_auslieferung.py` re-runs the failed jobs itself (`gh run rerun --failed`, up to 3 tries within 90 minutes, growing pauses; `LINKWACHE_CI_INFRA_TRIES`, `LINKWACHE_CI_INFRA_WAIT_MIN`, `LINKWACHE_CI_INFRA_PAUSE_S`) and counts the real result. If no runner is ever given, it ends with `VOR_AUSLIEFERUNG: WAITING_INFRASTRUCTURE` and exit 3 (neither green nor red) so the same commit can be gated again later. A failed build or test stays red. No more empty commits to restart CI.
+
 ### Tests
+- Gate tests with a stand-in GitHub: not acquired then green, not acquired then a real red, runner refused three times, exit state of the gate.
 - Desktop CI: noted that after repeated refused re-runs of a macOS job, a fresh commit touching the workflow (new runner request) is the way to get a Desktop run for the commit under release.
 
 ## 0.8.15 — 2026-12-01

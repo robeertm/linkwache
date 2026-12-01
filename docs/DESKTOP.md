@@ -260,10 +260,15 @@ the updater signature is computed. Without the secret the step is skipped. Nothi
   menu, extension warning page) in light and dark, desktop and phone width.
 - CI capacity: the macOS job runs on a scarce GitHub-hosted arm64 runner. A run whose macOS job ends
   with "The job was not acquired by Runner of type hosted" never started the tests; that is an
-  infrastructure outage, not a red test. Re-run only the failed job (`gh run rerun <id> --failed`),
-  do not edit tests or change the runner image. The release gate (`scripts/vor_auslieferung.py`)
-  reads the Desktop run of the commit being released and, for a commit that does not trigger the
-  workflow (docs, changelog), the latest completed Desktop run on `main`; both must be green.
+  infrastructure outage, not a red test. The release gate (`scripts/vor_auslieferung.py`) recognises
+  such a job (failed or cancelled, no steps, no runner), re-runs only the failed jobs itself
+  (`gh run rerun <id> --failed`, up to 3 times within 90 minutes with growing pauses) and then reads
+  the real result. If GitHub still gives no runner, the gate prints `INFRASTRUKTUR: ...` and
+  `VOR_AUSLIEFERUNG: WAITING_INFRASTRUCTURE` and exits 3: neither red nor green, nothing is released,
+  and the same commit is gated again later. Do not edit tests, change the runner image or push an
+  empty commit to start CI again. The gate reads the Desktop run of the commit being released and, for
+  a commit that does not trigger the workflow (docs, changelog), the latest completed Desktop run on
+  `main`; both must be green.
 
 ## 11. Phases
 
