@@ -258,6 +258,12 @@ the updater signature is computed. Without the secret the step is skipped. Nothi
   green and red links in a webmail mock page.
 - Visual: screenshots of every state (checking/green/amber/red/offline, setup assistant, tray
   menu, extension warning page) in light and dark, desktop and phone width.
+- CI capacity: the macOS job runs on a scarce GitHub-hosted arm64 runner. A run whose macOS job ends
+  with "The job was not acquired by Runner of type hosted" never started the tests; that is an
+  infrastructure outage, not a red test. Re-run only the failed job (`gh run rerun <id> --failed`),
+  do not edit tests or change the runner image. The release gate (`scripts/vor_auslieferung.py`)
+  reads the Desktop run of the commit being released and, for a commit that does not trigger the
+  workflow (docs, changelog), the latest completed Desktop run on `main`; both must be green.
 
 ## 11. Phases
 
