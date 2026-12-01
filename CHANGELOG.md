@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.18 — 2026-12-02
+
 ### Fixed
 - Release workflow "Promote to latest": a single HTTP 500 from GitHub while downloading a release file failed the whole promotion. The download is now retried up to five times; the checksum, file-list and updater-manifest checks are unchanged and never retried.
 
