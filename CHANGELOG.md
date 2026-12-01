@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.17 — 2026-12-01
+
 ### Fixed
 - Self-hosted server: the download page looked for a newer release only every 3 hours, so for up to 3 hours after each release it still offered the files of the previous one (the release-completeness check then reported every download as missing). The check now runs every 20 minutes (the API is asked first, the unlimited release page on github.com is the fallback).
 
