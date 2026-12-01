@@ -55,7 +55,14 @@ jobs:
           set -euo pipefail
           TAG="v$V"
           mkdir -p check && cd check
-          gh release download "$TAG"
+          # Retry ONLY the transport (GitHub answers an asset download with HTTP 500 now and then);
+          # every check below stays strict and is never retried.
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            if gh release download "$TAG" --clobber; then ok=1; break; fi
+            echo "Release download failed (attempt $attempt), retrying in $((attempt * 15)) s"; sleep $((attempt * 15))
+          done
+          [ "$ok" = 1 ] || { echo "🔴 release download failed 5 times"; exit 1; }
           # Every file except the checksum list itself must be listed and match.
           sha256sum -c SHA256SUMS.txt
           for f in *; do
