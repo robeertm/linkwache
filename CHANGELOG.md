@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.19 — 2026-12-05
+
 ### Security
 - Reserve server: every answer, including the app API answers and the CORS preflight, now carries `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`; the hand-opened page additionally gets `frame-ancestors 'none'; base-uri 'none'; form-action 'none'` in its policy.
 
