@@ -114,7 +114,15 @@ async function start(extra) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "lw-stats-srv-"));
   const proc = spawn(process.execPath, ["server/index.js"], { env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dataDir, UPDATE_CHECK: "off", SITE_URL: `http://localhost:${port}`, ...extra }, stdio: "ignore" });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/api/health")).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 100)); }
+  // Wait for the real start-up, not for a fixed few seconds: on a busy machine (the release gate runs
+  // while npm/cargo work) node needs far longer than 5 s. Give up only after 60 s and then say so,
+  // instead of letting the first request fail with a bare ECONNREFUSED.
+  let up = false;
+  for (let i = 0; i < 600 && !up; i++) {
+    try { up = (await fetch(base + "/api/health")).ok; } catch { /* not yet */ }
+    if (!up) await new Promise((r) => setTimeout(r, 100));
+  }
+  if (!up) { proc.kill(); throw new Error(`server did not answer on ${base} within 60 s`); }
   return { base, dataDir, stop: async () => { const done = new Promise((r) => proc.once("exit", r)); proc.kill(); await done; fs.rmSync(dataDir, { recursive: true, force: true }); } };
 }
 const TOKEN = "t".repeat(32);
