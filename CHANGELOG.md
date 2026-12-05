@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.8.20 — 2026-12-05
+
 ### Fixed
 - Test suite: the real-server tests in `test/metrics.test.js` waited only 5 seconds for the server to start and then went on silently, so on a busy machine the first request failed with a bare connection refusal (release gate v0.8.19 turned red that way although the server was fine). They now wait up to 60 seconds and report a clear error if the server never answers; no test was weakened.
 
