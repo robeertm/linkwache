@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import net from "node:net";
+import { waitFor } from "./helpers/wait.js";
 import { createMetrics, classify, percentile, privateSource, EDGES } from "../server/metrics.js";
 import { v1Channel } from "../src/api_v1.js";
 
@@ -114,15 +115,10 @@ async function start(extra) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "lw-stats-srv-"));
   const proc = spawn(process.execPath, ["server/index.js"], { env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dataDir, UPDATE_CHECK: "off", SITE_URL: `http://localhost:${port}`, ...extra }, stdio: "ignore" });
   const base = `http://127.0.0.1:${port}`;
-  // Wait for the real start-up, not for a fixed few seconds: on a busy machine (the release gate runs
-  // while npm/cargo work) node needs far longer than 5 s. Give up only after 60 s and then say so,
-  // instead of letting the first request fail with a bare ECONNREFUSED.
-  let up = false;
-  for (let i = 0; i < 600 && !up; i++) {
-    try { up = (await fetch(base + "/api/health")).ok; } catch { /* not yet */ }
-    if (!up) await new Promise((r) => setTimeout(r, 100));
-  }
-  if (!up) { proc.kill(); throw new Error(`server did not answer on ${base} within 60 s`); }
+  // Deadline instead of a fixed number of polls (see test/helpers/wait.js): a busy machine, e.g. the
+  // release gate next to npm ci, only makes the test slower, and a server that never comes up fails clearly.
+  try { await waitFor(async () => (await fetch(base + "/api/health")).ok, { timeoutMs: 60000, what: "server " + base }); }
+  catch (e) { proc.kill(); throw e; }
   return { base, dataDir, stop: async () => { const done = new Promise((r) => proc.once("exit", r)); proc.kill(); await done; fs.rmSync(dataDir, { recursive: true, force: true }); } };
 }
 const TOKEN = "t".repeat(32);
