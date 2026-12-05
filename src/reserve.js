@@ -12,6 +12,7 @@ import { RULES } from "./lists.js";
 
 const SECURITY = {
   "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
   "x-robots-tag": "noindex, nofollow",
   "cache-control": "no-store",
@@ -32,26 +33,37 @@ export function reserveEnv(env) {
   return { ...env, URLSCAN_KEY: "", RESULTS: undefined, ASSETS: undefined, METRICS: undefined, SCAN_BUDGET: { take: () => false } };
 }
 
+/** Every response of the reserve worker, including the app API answers from src/api_v1.js, carries the security headers. */
+export function withSecurity(res) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) if (!out.headers.has(k)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-    const p = url.pathname;
-    try {
-      if (p === "/api/v1/check" && req.method === "POST") {
-        const lang = pickLang(req, url.searchParams.get("lang"));
-        return withV1Cors(req, await apiV1Check(req, reserveEnv(env), ctx, lang));
-      }
-      if (p === "/api/v1/check" && req.method === "OPTIONS") return v1Preflight(req);
-      if (p === "/api/health" && (req.method === "GET" || req.method === "HEAD")) {
-        return json({ ok: true, role: "reserve", version: VERSION, api: [1], rules: RULES, sb: !!env.SAFE_BROWSING_KEY });
-      }
-      if ((p === "/" || p === "/index.html") && (req.method === "GET" || req.method === "HEAD")) {
-        return new Response(PAGE, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", ...SECURITY } });
-      }
-    } catch (e) {
-      console.error("reserve error", p, String(e).slice(0, 300));
-      return json({ error: "internal" }, 500);
-    }
-    return json({ error: "not found" }, 404);
+    return withSecurity(await handle(req, env, ctx));
   },
 };
+
+async function handle(req, env, ctx) {
+  const url = new URL(req.url);
+  const p = url.pathname;
+  try {
+    if (p === "/api/v1/check" && req.method === "POST") {
+      const lang = pickLang(req, url.searchParams.get("lang"));
+      return withV1Cors(req, await apiV1Check(req, reserveEnv(env), ctx, lang));
+    }
+    if (p === "/api/v1/check" && req.method === "OPTIONS") return v1Preflight(req);
+    if (p === "/api/health" && (req.method === "GET" || req.method === "HEAD")) {
+      return json({ ok: true, role: "reserve", version: VERSION, api: [1], rules: RULES, sb: !!env.SAFE_BROWSING_KEY });
+    }
+    if ((p === "/" || p === "/index.html") && (req.method === "GET" || req.method === "HEAD")) {
+      return new Response(PAGE, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", ...SECURITY } });
+    }
+  } catch (e) {
+    console.error("reserve error", p, String(e).slice(0, 300));
+    return json({ error: "internal" }, 500);
+  }
+  return json({ error: "not found" }, 404);
+}

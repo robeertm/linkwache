@@ -62,6 +62,23 @@ test("install id, origin policy and CORS behave like the main server", async () 
   assert.equal(ext.headers.get("access-control-allow-origin"), "chrome-extension://abcdef");
 });
 
+test("every answer carries the security headers (frame protection, nosniff, referrer)", async () => {
+  const answers = [
+    await check(env(), { url: "https://example.org/" }),
+    await check(env(), { url: "https://example.org/" }, { "x-linkwache-install": "nope" }),
+    await reserve.fetch(req("/api/v1/check", { method: "OPTIONS", headers: { origin: "safari-web-extension://ABC-123" } }), {}, ctx),
+    await reserve.fetch(req("/api/health"), {}, ctx),
+    await reserve.fetch(req("/"), {}, ctx),
+    await reserve.fetch(req("/nope"), {}, ctx),
+  ];
+  for (const r of answers) {
+    assert.equal(r.headers.get("x-frame-options"), "DENY", String(r.status));
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff", String(r.status));
+    assert.equal(r.headers.get("referrer-policy"), "no-referrer", String(r.status));
+  }
+  assert.match(answers[4].headers.get("content-security-policy"), /frame-ancestors 'none'/);
+});
+
 test("rate limit bindings are used", async () => {
   const e = { ...env(), V1_LIMIT: { limit: async () => ({ success: false, retryAfter: 30 }) } };
   const r = await check(e, { url: "https://example.org/" });
