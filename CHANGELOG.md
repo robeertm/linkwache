@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- The legal pages now also answer on the short addresses `/impressum` and `/datenschutz` (and with a trailing slash); before, only the `.html` forms worked and the short ones returned 404. The links on the site already pointed to the `.html` forms and are unchanged.
+
 ## 0.8.20 — 2026-12-05
 
 ### Fixed

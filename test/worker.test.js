@@ -128,7 +128,7 @@ test("GET result: unknown or malformed ids are 404, never a crash", async () => 
 
 test("pages, share target, health and 404 page", async () => {
   const env = makeEnv({ UPDATE_INFO: { latest: "9.9.9" } });
-  for (const p of ["/", "/impressum.html", "/datenschutz.html", "/kurzbefehl.html"]) {
+  for (const p of ["/", "/impressum.html", "/datenschutz.html", "/impressum", "/datenschutz", "/impressum/", "/kurzbefehl.html"]) {
     const r = await worker.fetch(new Request("https://example.test" + p), env, ctxOf());
     assert.equal(r.status, 200, p);
   }

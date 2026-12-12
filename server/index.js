@@ -178,7 +178,7 @@ const COMPRESSIBLE = /^(text\/|application\/(json|javascript|manifest\+json)|ima
 // Hostnamen der früheren öffentlichen Adresse(n), kommagetrennt (linkwache.env). Leer = keine Umleitung.
 const LEGACY_HOSTS = new Set(String(process.env.LEGACY_HOSTS || "").split(/[\s,;]+/).map((h) => h.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean));
 // Nur diese Seiten werden umgeleitet (GET/HEAD). Nie /api/*, /telegram, /admin oder Dateien.
-const PAGE_PATHS = /^\/(?:|index\.html|download(?:\/|\.html)?|impressum\.html|datenschutz\.html|kurzbefehl\.html|share|r\/[A-Za-z0-9_-]{1,32})$/;
+const PAGE_PATHS = /^\/(?:|index\.html|download(?:\/|\.html)?|impressum(?:\.html|\/)?|datenschutz(?:\.html|\/)?|kurzbefehl\.html|share|r\/[A-Za-z0-9_-]{1,32})$/;
 
 /** Ziel der Umleitung für eine Seite unter einer alten Adresse, sonst "". */
 function legacyRedirect(method, host, url, legacy = LEGACY_HOSTS, site = env.SITE_URL) {

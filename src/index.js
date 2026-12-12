@@ -29,8 +29,8 @@ export default {
       if (p === "/api/v1/check" && req.method === "OPTIONS") return v1Preflight(req);
       if (p.startsWith("/api/result/")) return apiResult(p.slice("/api/result/".length), env, ctx, lang);
       if (p.startsWith("/r/")) return resultPage(p.slice(3), env, ctx, lang);
-      if (p === "/impressum.html") return html(legalPage(lang, env), 200, lang);
-      if (p === "/datenschutz.html") return html(privacyPage(lang, env), 200, lang);
+      if (p === "/impressum.html" || p === "/impressum" || p === "/impressum/") return html(legalPage(lang, env), 200, lang);
+      if (p === "/datenschutz.html" || p === "/datenschutz" || p === "/datenschutz/") return html(privacyPage(lang, env), 200, lang);
       if (p === "/kurzbefehl.html") return html(shortcutPage(lang, env), 200, lang);
       if (p === "/download" || p === "/download/" || p === "/download.html") return html(downloadPage(lang, env, { ua: req.headers.get("user-agent") || "", os: url.searchParams.get("os") || "" }), 200, lang, "user-agent");
       if (p === "/share") return share(url);
