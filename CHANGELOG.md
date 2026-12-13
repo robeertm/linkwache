@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- Operator page: the usage table and the 48-hour chart now show days and hours in the format of the page language instead of raw ISO text (the buckets stay UTC).
+
 ## 0.8.21 — 2026-12-12
 
 ### Fixed
