@@ -4,6 +4,23 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Added
+- Usage figures (contract revision 2, `schema_rev: 2`): every request, page view, check and rate-limit answer is counted per origin
+  `ext` (visitors from outside), `own` (operator page, private/VPN addresses and the networks in the new `OWN_NETS` setting) and
+  `mon` (health checks, bots, scripts, headless browsers and own tools). Own tools mark themselves with `wk-pruefer`,
+  `nas-dienstwache` or `systemlandkarte` in the user agent or send `x-linkwache-client: waechter/<version>`; the marker classifies
+  only and never grants a right. Day rows carry `sep` (`full`, `partial`, `none`); older days stay `mixed` and are not recomputed.
+- Visitors from outside are counted once per UTC day over restarts and updates with an anonymous counting sketch (65,536 bits, daily
+  random key) in `data/visitors-today.json`; it exists for the running day only, is written atomically together with
+  `metrics.json` and is deleted at the day change, only the number stays (`users_ext`).
+- `GET /api/stats?archive=1` returns a permanent thin row per day (`archive`, kept forever in `metrics.json`), also for the days
+  before the first stored day from the old request counter (`legacy: true`, request count only); new top-level fields
+  `schema_rev`, `origin_since`, `own_nets_extra`, `archive_days`.
+
+### Changed
+- Bots, headless browsers and scripts on `/api/*` are now counted as `bot` instead of `api`, so test runs and monitors no longer
+  look like real use. The privacy page (all eight languages) and the docs describe the anonymous daily bit pattern.
+
 ## 0.8.22 — 2026-12-13
 
 ### Fixed

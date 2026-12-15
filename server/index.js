@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import zlib from "node:zlib";
 import worker from "../src/index.js";
 import { VERSION } from "../src/version.js";
@@ -104,9 +105,12 @@ const env = {
   RESULTS, CHECK_LIMIT, V1_LIMIT, V1_IP_LIMIT, ASSETS, SCAN_BUDGET,
   UPDATE_INFO,
 };
-// Aggregated usage metrics (data/metrics.json, contract dienst-stats/1): counters per hour and day, no addresses, no links.
-const metrics = createMetrics({ dataDir: DATA });
-env.METRICS = { work: (w) => metrics.work(w) };
+// Aggregated usage metrics (data/metrics.json + data/visitors-today.json, contract dienst-stats/1 rev. 2): counters per
+// hour and day split by origin (ext/own/mon), no addresses, no links. OWN_NETS (environment) adds own networks.
+const metrics = createMetrics({ dataDir: DATA, ownNets: process.env.OWN_NETS || "" });
+// A check is counted for the origin of the request that caused it (also when it finishes in the background).
+const requestOrigin = new AsyncLocalStorage();
+env.METRICS = { work: (w) => metrics.work({ ...w, org: requestOrigin.getStore()?.org }) };
 
 const UPDATE_ENABLED = (process.env.UPDATE_CHECK || "on") !== "off";
 const admin = createAdmin({ token: process.env.ADMIN_TOKEN || "", dataDir: DATA, version: VERSION, info: UPDATE_INFO, checkEnabled: UPDATE_ENABLED });
@@ -158,8 +162,9 @@ async function statsResponse(req, ip) {
   const m = /^Bearer (.+)$/.exec(req.headers.get("authorization") || "");
   if (!m || !STATS_TOKENS.some((t) => sameKey(m[1], t))) return out({ error: "unauthorized" }, 401);
   const u = new URL(req.url);
-  const snap = metrics.snapshot({ hours: u.searchParams.get("hours"), days: u.searchParams.get("days") });
   const today = new Date().toISOString().slice(0, 10);
+  const legacy = Object.keys(stats).sort().map((d) => ({ d, requests: stats[d].requests || 0 }));
+  const snap = metrics.snapshot({ hours: u.searchParams.get("hours"), days: u.searchParams.get("days"), archive: u.searchParams.get("archive") === "1", legacy });
   return out({
     schema: "dienst-stats/1", service: "linkwache", version: VERSION, work_unit: "check",
     ...snap,
@@ -168,7 +173,7 @@ async function statsResponse(req, ip) {
       v1_per_minute: V1_CFG.perMinute, v1_per_day: V1_CFG.perDay,
       scan_budget_per_day: SCANS_PER_DAY, scans_today: stats[today]?.scans || 0,
     },
-    legacy_days: Object.keys(stats).sort().map((d) => ({ d, requests: stats[d].requests || 0 })),
+    legacy_days: legacy,
   });
 }
 
@@ -208,8 +213,13 @@ http.createServer(async (req, res) => {
     const body = chunks.length ? Buffer.concat(chunks) : null;
     // Hinter dem DSM-Proxy: X-Real-IP setzt der Proxy selbst. X-Forwarded-For HÄNGT nur an — der ERSTE Eintrag
     // kommt vom Absender und hebelte die Grenze aus. IPv6 zählt je /64.
-    let ip = String(req.headers["x-real-ip"] || "").trim() || req.socket.remoteAddress || "0";
+    // rawIp stays untouched for the own-network test of the usage figures; the counting key is the /64.
+    const rawIp = String(req.headers["x-real-ip"] || "").trim() || req.socket.remoteAddress || "0";
+    let ip = rawIp;
     if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":") + "::/64";
+    const reqPath = req.url.split("?")[0], reqUa = req.headers["user-agent"] || "", reqClient = String(req.headers["x-linkwache-client"] || "");
+    const org = metrics.origin({ path: reqPath, ua: reqUa, rawAddr: rawIp, client: reqClient });
+    const seen = (status, extra = {}) => metrics.request({ path: reqPath, ua: reqUa, status, ms: Number(process.hrtime.bigint() - t0) / 1e6, addr: ip, rawAddr: rawIp, client: reqClient, org, ...extra });
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
     headers.set("cf-connecting-ip", ip);
@@ -221,22 +231,22 @@ http.createServer(async (req, res) => {
     if (legacyTarget) {
       res.writeHead(301, { ...SECURITY, location: legacyTarget, "cache-control": "max-age=3600" });
       res.end();
-      metrics.request({ path: req.url.split("?")[0], ua: req.headers["user-agent"] || "", status: 301, ms: Number(process.hrtime.bigint() - t0) / 1e6, addr: ip });
+      seen(301);
       return;
     }
     // Kommt jemand über http (Port 80 am Reverse-Proxy), schicken wir ihn auf die https-Adresse.
     if (req.headers["x-forwarded-proto"] === "http" && env.SITE_URL.startsWith("https://") && !req.url.startsWith("/api/health")) {
       res.writeHead(["GET", "HEAD"].includes(req.method) ? 301 : 308, { ...SECURITY, location: env.SITE_URL + req.url });
       res.end();
-      metrics.request({ path: req.url.split("?")[0], ua: req.headers["user-agent"] || "", status: 301, ms: Number(process.hrtime.bigint() - t0) / 1e6, addr: ip });
+      seen(301);
       return;
     }
     const request = new Request(`${proto}://${host}${req.url}`, { method: req.method, headers, body: body && !["GET", "HEAD"].includes(req.method) ? body : undefined });
     const tasks = [];
     const ctx = { waitUntil: (p) => tasks.push(p), passThroughOnException() {} };
-    const r = request.url && new URL(request.url).pathname === "/api/stats"
+    const r = await requestOrigin.run({ org }, async () => (request.url && new URL(request.url).pathname === "/api/stats"
       ? await statsResponse(request, ip)
-      : (await admin.handle(request, env)) || (await worker.fetch(request, env, ctx));
+      : (await admin.handle(request, env)) || (await worker.fetch(request, env, ctx))));
     const out = Object.fromEntries(r.headers.entries());
     let buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 1024 && COMPRESSIBLE.test(out["content-type"] || "") && /\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) {
@@ -249,7 +259,7 @@ http.createServer(async (req, res) => {
     res.end(buf);
     const p = req.url.split("?")[0];
     count(r.status === 429 ? "rejected" : r.status >= 500 ? "errors" : p === "/api/check" ? "checks" : p === "/api/v1/check" ? "v1" : p.startsWith("/r/") ? "results" : "", body ? body.length : 0, buf.length);
-    metrics.request({ path: p, ua: req.headers["user-agent"] || "", status: r.status, ms: Number(process.hrtime.bigint() - t0) / 1e6, bytesIn: body ? body.length : 0, bytesOut: buf.length, addr: ip });
+    seen(r.status, { path: p, bytesIn: body ? body.length : 0, bytesOut: buf.length });
     await Promise.allSettled(tasks);
   } catch (e) {
     console.error(new Date().toISOString(), "fehler", String(e).slice(0, 300));

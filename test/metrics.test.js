@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import net from "node:net";
 import { waitFor } from "./helpers/wait.js";
-import { createMetrics, classify, percentile, privateSource, EDGES } from "../server/metrics.js";
+import { createMetrics, classify, originOf, isOwnAddr, parseOwnNets, percentile, privateSource, EDGES } from "../server/metrics.js";
 import { v1Channel } from "../src/api_v1.js";
 
 test("metrics: request groups follow the contract (first match wins)", () => {
@@ -15,7 +15,9 @@ test("metrics: request groups follow the contract (first match wins)", () => {
     ["/api/health", "curl/8", 200, "health"],
     ["/admin", ua, 200, "admin"], ["/api/admin/status", ua, 401, "admin"], ["/api/stats", "", 200, "admin"],
     ["/telegram", "", 200, "telegram"],
-    ["/api/check", ua, 200, "api"], ["/api/v1/check", "Linkwache-Android/0.5.0", 200, "api"], ["/api/v1/check", "", 200, "api"],
+    ["/api/check", ua, 200, "api"], ["/api/v1/check", "Linkwache-Android/0.5.0", 200, "api"], ["/api/v1/check", "", 200, "bot"],
+    ["/api/check", "HeadlessChrome/131", 200, "bot"], ["/api/check", "python-requests/2", 200, "bot"], ["/api/v1/check", "Mozilla/5.0 wk-pruefer/1", 200, "bot"],
+    ["/telegram", "Mozilla/5.0 wk-pruefer/1", 200, "telegram"],
     ["/", "Googlebot/2.1", 200, "bot"], ["/", "", 200, "bot"], ["/style.css", "python-requests/2", 200, "bot"],
     ["/style.css", ua, 200, "static"], ["/.well-known/security.txt", ua, 200, "static"], ["/icon.svg", ua, 200, "static"],
     ["/wp-login.php", ua, 404, "notfound"],
@@ -73,6 +75,7 @@ test("metrics: hour and day buckets, peaks, cache, verdicts, users without addre
   assert.equal(h.cpu_ms, 1500); assert.equal(h.rss_max_mb, 50);
   const d = s.days.at(-1);
   assert.equal(d.d, "2026-11-16"); assert.equal(d.req.page, 9); assert.equal(d.users, 4, "distinct senders of page/api only");
+  assert.equal(d.sep, "full"); assert.equal(d.users_ext, 4);
   assert.equal(d.peak_min, 13);
   const raw = fs.readFileSync(path.join(dir, "metrics.json"), "utf8");
   assert.ok(!/\d+\.\d+\.\d+\.\d+/.test(raw), "no address in the file");
@@ -156,5 +159,267 @@ test("server: STATS_PUBLIC=on lifts only the address check; ADMIN_TOKEN works to
   try {
     assert.equal((await fetch(s.base + "/api/stats", { headers: { authorization: "Bearer " + TOKEN, "x-real-ip": "203.0.113.7" } })).status, 200);
     assert.equal((await fetch(s.base + "/api/stats", { headers: { "x-real-ip": "203.0.113.7" } })).status, 401);
+  } finally { await s.stop(); }
+});
+
+// ── contract dienst-stats/1 revision 2: origin, page views, visitors over restarts, archive ──
+const v4 = (...p) => p.join(".");                     // built at run time: no address literals in the repository
+const BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0";
+const mkdir = () => fs.mkdtempSync(path.join(os.tmpdir(), "lw-metrics-"));
+const mk = (dir, t, extra = {}) => createMetrics({ dataDir: dir, now: () => t.v, cpu: () => 0, rss: () => 1, ...extra });
+const ext = (n) => `203.0.${Math.floor(n / 250)}.${(n % 250) + 1}`;   // documentation-range style, distinct per n
+
+test("origin: headless browsers, scripts and marker agents on /api are monitoring, never visitors", () => {
+  const o = (p, ua, rawAddr = v4(203, 0, 113, 7), client = "") => originOf({ path: p, ua, rawAddr, client });
+  assert.equal(o("/api/check", BROWSER), "ext");
+  assert.equal(o("/", BROWSER), "ext");
+  assert.equal(o("/api/check", "HeadlessChrome/131.0"), "mon");
+  assert.equal(o("/api/v1/check", "python-requests/2.32"), "mon");
+  assert.equal(o("/api/v1/check", ""), "mon");
+  assert.equal(o("/api/health", BROWSER), "mon");
+  for (const marker of ["wk-pruefer/1", "nas-dienstwache/2", "systemlandkarte/1"]) assert.equal(o("/", `${BROWSER} ${marker}`), "mon", marker);
+  assert.equal(o("/api/v1/check", BROWSER, v4(203, 0, 113, 7), "waechter/1.2"), "mon", "monitor client header");
+  assert.equal(o("/api/v1/check", BROWSER, v4(203, 0, 113, 7), "android/0.5"), "ext");
+  assert.equal(o("/admin", BROWSER), "own"); assert.equal(o("/api/stats", BROWSER), "own");
+  assert.equal(o("/telegram", ""), "ext", "the webhook is judged by its sender, not by a browser agent");
+});
+
+test("origin: own network is separate; extra networks only from the environment", () => {
+  for (const ip of [v4(10, 0, 0, 5), v4(172, 16, 3, 3), v4(192, 168, 1, 1), v4(127, 0, 0, 1), v4(100, 64, 0, 1), v4(100, 127, 255, 254), v4(169, 254, 1, 1), "::1", "fd12:3456::1", "fe80::2", "::ffff:" + v4(10, 1, 1, 1), "[::1]"]) assert.equal(isOwnAddr(ip), true, ip);
+  for (const ip of [v4(203, 0, 113, 7), v4(100, 128, 0, 1), v4(100, 63, 255, 255), v4(172, 32, 0, 1), "2001:db8::1", "::ffff:" + v4(203, 0, 113, 7), "", "x", undefined]) assert.equal(isOwnAddr(ip), false, String(ip));
+  const extra = parseOwnNets(`${v4(198, 51, 100, 0)}/24, 2001:db8:77::/48 ${v4(203, 0, 113, 9)} nonsense, 1.2.3.4/99`);
+  assert.equal(extra.length, 3, "invalid entries are ignored");
+  assert.equal(isOwnAddr(v4(198, 51, 100, 200), extra), true);
+  assert.equal(isOwnAddr(v4(198, 51, 101, 1), extra), false);
+  assert.equal(isOwnAddr("2001:db8:77:1::5", extra), true);
+  assert.equal(isOwnAddr("2001:db8:78::5", extra), false);
+  assert.equal(isOwnAddr(v4(203, 0, 113, 9), extra), true);
+  assert.equal(isOwnAddr(v4(203, 0, 113, 10), extra), false);
+  const t = { v: Date.parse("2026-12-15T10:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t, { ownNets: `${v4(198, 51, 100, 0)}/24` });
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: v4(198, 51, 100, 4), rawAddr: v4(198, 51, 100, 4) });
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: v4(203, 0, 113, 4), rawAddr: v4(203, 0, 113, 4) });
+    const s = m.snapshot();
+    assert.equal(s.own_nets_extra, true);
+    assert.equal(s.hours[0].org.own.req.page, 1); assert.equal(s.hours[0].org.ext.req.page, 1);
+    assert.equal(s.days[0].users_ext, 1, "the own network is no visitor");
+    assert.equal(mk(mkdir(), t).snapshot().own_nets_extra, false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("origin buckets: page views, requests, checks, 429 and errors per origin; old fields keep the totals", () => {
+  const t = { v: Date.parse("2026-12-15T10:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t);
+    const req = (o) => m.request({ ms: 5, status: 200, ua: BROWSER, rawAddr: v4(203, 0, 113, 7), addr: v4(203, 0, 113, 7), ...o });
+    req({ path: "/" }); req({ path: "/" }); req({ path: "/r/abc", status: 404 });
+    req({ path: "/", status: 301 });
+    req({ path: "/api/v1/check", status: 429 });
+    req({ path: "/api/check", status: 500, bytesOut: 10 });
+    req({ path: "/", ua: "HeadlessChrome/131" }); req({ path: "/api/check", ua: "curl/8" }); req({ path: "/api/check", ua: "curl/8", status: 429 });
+    req({ path: "/", addr: v4(10, 0, 0, 2), rawAddr: v4(10, 0, 0, 2), bytesOut: 7 });
+    req({ path: "/api/health", ua: "curl/8", addr: v4(10, 0, 0, 2), rawAddr: v4(10, 0, 0, 2) });
+    m.work({ channel: "web", verdict: "gruen", org: "ext" }); m.work({ channel: "desktop", verdict: "rot", org: "ext" });
+    m.work({ channel: "v1_other", verdict: "gruen", org: "mon" });
+    const h = m.snapshot().hours[0];
+    assert.equal(h.org.ext.pv, 3, "page views = page requests answered below 400 (the 301 counts, the 404 is not a page)");
+    assert.equal(h.org.ext.req.page, 3); assert.equal(h.org.ext.req.api, 2); assert.equal(h.org.ext.req.notfound, 1);
+    assert.equal(h.org.ext.rl, 1); assert.equal(h.org.mon.rl, 1, "429 per origin");
+    assert.equal(h.org.ext.e5, 1); assert.equal(h.org.ext.bytes_out, 10);
+    assert.equal(h.org.own.pv, 1); assert.equal(h.org.own.bytes_out, 7);
+    assert.equal(h.org.mon.req.bot, 3); assert.equal(h.org.mon.req.health, 1);
+    assert.deepEqual(h.org.ext.work, { web: 1, desktop: 1 }); assert.deepEqual(h.org.mon.work, { v1_other: 1 });
+    assert.equal(h.rl, 2); assert.equal(h.work.web, 1);
+    const total = Object.values(h.req).reduce((a, b) => a + b, 0);
+    assert.equal(total, ["ext", "own", "mon"].reduce((a, o) => a + Object.values(h.org[o].req).reduce((x, y) => x + y, 0), 0));
+    assert.equal(m.snapshot().days[0].sep, "full");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("visitors: a restart in the middle of the day does not count the same visitor again", () => {
+  const t = { v: Date.parse("2026-12-15T08:00:00Z") }, dir = mkdir();
+  try {
+    const hit = (m, a) => m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: a, rawAddr: a });
+    const m1 = mk(dir, t);
+    for (let i = 0; i < 40; i++) hit(m1, ext(i));
+    m1.flush();
+    assert.ok(fs.existsSync(path.join(dir, "visitors-today.json")));
+    t.v += 3600000;
+    const m2 = mk(dir, t);                                  // restart
+    for (let i = 20; i < 60; i++) hit(m2, ext(i));          // 20 old, 20 new visitors
+    const day = m2.snapshot().days[0];
+    assert.equal(day.users_ext, 60, "40 + 20 new, not 40 + 40");
+    assert.equal(day.users, 60);
+    m2.flush();
+    // the next day: the file is replaced, only the number stays
+    t.v = Date.parse("2026-12-16T00:05:00Z");
+    const m3 = mk(dir, t);
+    assert.ok(!fs.existsSync(path.join(dir, "visitors-today.json")), "yesterday's field is deleted at start");
+    for (let i = 0; i < 5; i++) hit(m3, ext(i));
+    const days = m3.snapshot().days;
+    assert.deepEqual(days.map((d) => [d.d, d.users_ext]), [["2026-12-15", 60], ["2026-12-16", 5]]);
+    m3.flush();
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "visitors-today.json"), "utf8")).day, "2026-12-16");
+    // the day changes while the server keeps running and nobody comes: the next flush removes the field
+    t.v = Date.parse("2026-12-17T00:01:00Z");
+    m3.flush();
+    assert.ok(!fs.existsSync(path.join(dir, "visitors-today.json")));
+    assert.equal(m3.snapshot().days.find((d) => d.d === "2026-12-16").users_ext, 5, "the number stays");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("visitors: only origin ext counts, never monitoring, own network or the Telegram webhook", () => {
+  const t = { v: Date.parse("2026-12-15T08:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t);
+    const a = v4(203, 0, 113, 50);
+    m.request({ path: "/api/check", ua: "HeadlessChrome/1", status: 200, ms: 1, addr: v4(203, 0, 113, 51), rawAddr: v4(203, 0, 113, 51) });
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 1, addr: v4(10, 0, 0, 3), rawAddr: v4(10, 0, 0, 3) });
+    m.request({ path: "/telegram", ua: "", status: 200, ms: 1, addr: v4(203, 0, 113, 52), rawAddr: v4(203, 0, 113, 52) });
+    m.request({ path: "/style.css", ua: BROWSER, status: 200, ms: 1, addr: v4(203, 0, 113, 53), rawAddr: v4(203, 0, 113, 53) });
+    assert.equal(m.snapshot().days[0].users_ext, 0);
+    m.request({ path: "/api/check", ua: BROWSER, status: 200, ms: 1, addr: a, rawAddr: a });
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 1, addr: a, rawAddr: a });
+    assert.equal(m.snapshot().days[0].users_ext, 1);
+    assert.equal(m.snapshot().days[0].users_all, 2, "the old all-origin number counts page/api senders of every origin, not bots");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("visitors: sketch accuracy within 3 % for 500 and 5000 addresses", () => {
+  for (const n of [500, 5000]) {
+    const t = { v: Date.parse("2026-12-15T08:00:00Z") }, dir = mkdir();
+    try {
+      const m = mk(dir, t);
+      for (let i = 0; i < n; i++) { const a = `198.${i >> 16 & 255}.${i >> 8 & 255}.${i & 255}`; m.request({ path: "/", ua: BROWSER, status: 200, ms: 1, addr: a, rawAddr: a }); m.request({ path: "/", ua: BROWSER, status: 200, ms: 1, addr: a, rawAddr: a }); }
+      const est = m.snapshot().days[0].users_ext;
+      assert.ok(Math.abs(est - n) / n < 0.03, `${n} -> ${est}`);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test("visitors: a full field is capped at m*ln(m), an empty one is zero", () => {
+  const t = { v: Date.parse("2026-12-15T08:00:00Z") }, dir = mkdir();
+  try {
+    const bits = Buffer.alloc(8192, 0xff);
+    fs.writeFileSync(path.join(dir, "visitors-today.json"), JSON.stringify({ v: 1, day: "2026-12-15", key: "ab".repeat(32), bits: bits.toString("base64") }));
+    const m = mk(dir, t);
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 1, addr: "x", rawAddr: "x" });
+    assert.equal(m.snapshot().days[0].users_ext, Math.round(65536 * Math.log(65536)));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("visitors: no address appears in the sketch file, the key file or metrics.json", () => {
+  const t = { v: Date.parse("2026-12-15T08:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t);
+    const addrs = Array.from({ length: 30 }, (_, i) => v4(203, 0, 113, i + 1)).concat(["2001:db8:1:2::/64"]);
+    for (const a of addrs) m.request({ path: "/", ua: BROWSER + " visitor-agent-token", status: 200, ms: 1, addr: a, rawAddr: a });
+    m.flush();
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+    assert.deepEqual(files.sort(), ["metrics.json", "visitors-today.json"]);
+    for (const f of files) {
+      const raw = fs.readFileSync(path.join(dir, f), "utf8");
+      for (const a of addrs) assert.ok(!raw.includes(a), `${f} contains an address`);
+      assert.ok(!/\d+\.\d+\.\d+\.\d+/.test(raw) && !raw.includes("visitor-agent-token") && !raw.includes("Firefox"), f);
+    }
+    const sk = JSON.parse(fs.readFileSync(path.join(dir, "visitors-today.json"), "utf8"));
+    assert.deepEqual(Object.keys(sk).sort(), ["bits", "day", "key", "v"]);
+    assert.equal(fs.readdirSync(dir).filter((f) => f.endsWith(".tmp")).length, 0, "atomic write leaves no temp file");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("archive: thin permanent day rows, split start is partial, old days stay mixed", () => {
+  const t = { v: Date.parse("2026-12-10T10:00:00Z") }, dir = mkdir();
+  try {
+    // a metrics.json written before the split: two days of old counters, no org, no archive
+    const old = { v: 1, hours: { "2026-12-10T09": { ...emptyOld(), req: { page: 7, api: 2, bot: 1 }, work: { web: 3 }, rl: 1, bytes_out: 500 } }, days: { "2026-12-09": { ...emptyOld(), req: { page: 5, health: 4 }, users: 3 }, "2026-12-10": { ...emptyOld(), req: { page: 7, api: 2, bot: 1 }, work: { web: 3 }, rl: 1, bytes_out: 500, users: 6 } } };
+    fs.writeFileSync(path.join(dir, "metrics.json"), JSON.stringify(old));
+    const m = mk(dir, t);
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: v4(203, 0, 113, 1), rawAddr: v4(203, 0, 113, 1) });
+    m.work({ channel: "web", verdict: "gruen", org: "ext" });
+    m.request({ path: "/api/check", ua: "curl/8", status: 429, ms: 5, addr: v4(203, 0, 113, 2), rawAddr: v4(203, 0, 113, 2) });
+    t.v = Date.parse("2026-12-11T10:00:00Z");
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: v4(203, 0, 113, 1), rawAddr: v4(203, 0, 113, 1) });
+    const s = m.snapshot({ archive: true });
+    assert.equal(s.schema_rev, 2); assert.equal(s.origin_since, "2026-12-10T10"); assert.equal(s.archive_days, 3);
+    assert.deepEqual(s.archive.map((r) => [r.d, r.sep]), [["2026-12-09", "none"], ["2026-12-10", "partial"], ["2026-12-11", "full"]]);
+    const [d9, d10, d11] = s.archive;
+    assert.deepEqual(d9.mixed, { req: 9, real: 5, pv: 5, work: 0, rl: 0, bytes_in: 0, bytes_out: 0 });
+    assert.equal(d9.ext.req, 0); assert.equal(d9.users_all, 3); assert.equal(d9.users_ext, 0);
+    assert.equal(d10.ext.req, 1); assert.equal(d10.ext.pv, 1); assert.equal(d10.ext.work, 1); assert.deepEqual(d10.ext.ch, { web: 1 });
+    assert.equal(d10.mon.req, 1); assert.equal(d10.mon.rl, 1);
+    assert.deepEqual(d10.mixed, { req: 10, real: 9, pv: 7, work: 3, rl: 1, bytes_in: 0, bytes_out: 500 }, "what was counted before the split in that day, not beautified");
+    assert.equal(d11.sep, "full"); assert.deepEqual(d11.mixed, { req: 0, real: 0, pv: 0, work: 0, rl: 0, bytes_in: 0, bytes_out: 0 }); assert.equal(d11.users_ext, 1);
+    const days = s.days;
+    assert.equal(days[1].sep, "partial"); assert.equal(days[1].users, 7, "partial day shows the old all-origin number (6 stored + 1 new sender)"); assert.equal(days[2].users, 1);
+    // rows survive the pruning of hour and day buckets and a restart
+    m.flush();
+    t.v = Date.parse("2029-01-01T00:00:00Z");
+    const m2 = mk(dir, t);
+    m2.flush(); m2.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: "a", rawAddr: "a" }); m2.flush();
+    const s2 = m2.snapshot({ archive: true, days: 5 });
+    assert.deepEqual(s2.archive.map((r) => r.d), ["2026-12-09", "2026-12-10", "2026-12-11", "2029-01-01"]);
+    assert.ok(!s2.days.some((d) => d.d === "2026-12-10"));
+    assert.equal(m2.snapshot().archive, undefined, "rows only on request");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+function emptyOld() { return { req: {}, work: {}, cache: {}, res: { gruen: 0, gelb: 0, rot: 0 }, rl: 0, rl_by: {}, e5: 0, lat_work: { n: 0, h: [] }, lat_all: { n: 0, h: [] }, peak_min: 0, peak_min_real: 0, cpu_ms: 0, rss_max_mb: 0, bytes_in: 0, bytes_out: 0 }; }
+
+test("archive: days before the first stored day come from legacy_days as thin mixed rows, nothing invented", () => {
+  const t = { v: Date.parse("2026-12-11T10:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t);
+    m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: "a", rawAddr: "a" });
+    const legacy = [{ d: "2026-09-19", requests: 8123 }, { d: "2026-09-20", requests: 40 }, { d: "2026-12-11", requests: 99 }];
+    const s = m.snapshot({ archive: true, legacy });
+    assert.equal(s.archive_days, 3);
+    assert.deepEqual(s.archive[0], { d: "2026-09-19", sep: "none", legacy: true, mixed: { req: 8123 } });
+    assert.deepEqual(Object.keys(s.archive[1]).sort(), ["d", "legacy", "mixed", "sep"]);
+    assert.equal(s.archive[2].d, "2026-12-11"); assert.ok(!s.archive[2].legacy, "a day with real rows is not replaced by the old counter");
+    assert.equal(m.snapshot({ legacy }).archive_days, 3);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("server: origin split, archive and visitors file over the real HTTP path", async () => {
+  const s = await start({ STATS_TOKEN: TOKEN });
+  try {
+    const auth = { authorization: "Bearer " + TOKEN };
+    const h = { "user-agent": BROWSER };
+    for (let i = 0; i < 3; i++) await fetch(s.base + "/", { headers: { ...h, "x-real-ip": v4(203, 0, 113, 7) } });
+    await fetch(s.base + "/", { headers: { ...h, "x-real-ip": v4(203, 0, 113, 8) } });
+    await fetch(s.base + "/", { headers: { ...h, "x-real-ip": "2001:db8:1:2:aaaa::1" } });
+    await fetch(s.base + "/", { headers: { ...h, "x-real-ip": "2001:db8:1:2:bbbb::9" } });   // same /64
+    await fetch(s.base + "/", { headers: { ...h, "x-real-ip": v4(192, 168, 2, 9) } });
+    await fetch(s.base + "/", { headers: { "user-agent": "HeadlessChrome/131", "x-real-ip": v4(203, 0, 113, 9) } });
+    await fetch(s.base + "/api/check", { method: "POST", headers: { "content-type": "application/json", "user-agent": "python-requests/2", "x-real-ip": v4(203, 0, 113, 10) }, body: "{}" });
+    await fetch(s.base + "/missing-page", { headers: { ...h, "x-linkwache-client": "waechter/1", "x-real-ip": v4(203, 0, 113, 11) } });
+    const j = await (await fetch(s.base + "/api/stats?archive=1", { headers: auth })).json();
+    assert.equal(j.schema, "dienst-stats/1"); assert.equal(j.schema_rev, 2);
+    assert.equal(j.own_nets_extra, false);
+    const hh = j.hours.at(-1);
+    assert.equal(hh.org.ext.pv, 6, "3 + 1 + 2 (one /64)"); assert.equal(hh.org.own.pv, 1);
+    assert.equal(hh.org.mon.req.bot, 2); assert.equal(hh.org.mon.req.notfound, 1, "monitor header: counted as monitoring although the agent is a browser");
+    assert.equal(j.days.at(-1).users_ext, 3, "two IPv4 visitors and one IPv6 /64");
+    assert.equal(j.days.at(-1).sep, "full");
+    assert.equal(j.archive.at(-1).d, j.days.at(-1).d); assert.equal(j.archive.at(-1).ext.pv, 6);
+    assert.equal(j.archive_days, j.archive.length);
+    assert.equal((await (await fetch(s.base + "/api/stats", { headers: auth })).json()).archive, undefined);
+    assert.ok(!JSON.stringify(j).includes("2001:db8"));
+  } finally { await s.stop(); }
+});
+
+test("server: a check is counted for the origin of the request that caused it", async () => {
+  const s = await start({ STATS_TOKEN: TOKEN });
+  try {
+    const install = "a".repeat(32);
+    const post = (client, ua, url) => fetch(s.base + "/api/v1/check", { method: "POST", headers: { "content-type": "application/json", "x-linkwache-install": install, "x-linkwache-client": client, "user-agent": ua, "x-real-ip": v4(203, 0, 113, 5) }, body: JSON.stringify({ url, lang: "en" }) });
+    assert.equal((await post("android/1", "Linkwache-Android/1", "http://example-one.invalid/")).status, 200);
+    assert.equal((await post("waechter/1", BROWSER, "http://example-two.invalid/")).status, 200);
+    assert.equal((await post("desktop/1", "python-requests/2", "http://example-three.invalid/")).status, 200);
+    const h = (await (await fetch(s.base + "/api/stats", { headers: { authorization: "Bearer " + TOKEN } })).json()).hours.at(-1);
+    assert.deepEqual(h.org.ext.work, { android: 1 });
+    assert.deepEqual(h.org.mon.work, { v1_other: 1, desktop: 1 }, "monitor header and script agent are monitoring, whatever the channel");
+    assert.deepEqual(h.org.own.work, {});
   } finally { await s.stop(); }
 });

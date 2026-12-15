@@ -218,6 +218,8 @@ automatically if the health check fails. Turn the daily release lookup off with 
 ### Usage figures
 
 The self-hosted build keeps aggregated usage figures (requests by group, checks by channel, verdicts, response times,
-busiest minute, CPU time, approximate senders per day; no addresses or links) in `data/metrics.json`. The operator page
+busiest minute, CPU time, visitors per day; split into visitors from outside, own network and monitoring; no addresses or
+links) in `data/metrics.json`. Visitors are counted once per day, also over restarts, with an anonymous bit pattern that exists
+for the running day only (`data/visitors-today.json`, deleted at the day change, only the number stays). The operator page
 shows them after signing in; `GET /api/stats` returns them as JSON for dashboards with the read-only `STATS_TOKEN`
 (or `ADMIN_TOKEN`). See [docs/STATS.md](docs/STATS.md).

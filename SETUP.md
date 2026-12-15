@@ -165,7 +165,7 @@ Statt Cloudflare: derselbe Code als Node-Dienst im Container (`server/index.js`,
 |---|---|
 | Quelle | `/volume1/docker/linkwache/src` (Repo ohne node_modules) |
 | Image | `docker build -t linkwache:latest /volume1/docker/linkwache/src` |
-| Stack | `/volume1/docker/linkwache/docker-compose.yml` + `linkwache.env` (0600, Vorlage `deploy/nas/linkwache.env.example`) + `data/` (Ergebnisse, 90 Tage) |
+| Stack | `/volume1/docker/linkwache/docker-compose.yml` + `linkwache.env` (0600, Vorlage `deploy/nas/linkwache.env.example`) + `data/` (Ergebnisse, 90 Tage; Nutzungszahlen `metrics.json` samt Archiv und `visitors-today.json` nur für den laufenden Tag – bleibt bei Update und Rücksprung erhalten, Sicherung der Zahlen = diese beiden Dateien) |
 | Container | `linkwache`, nur `127.0.0.1:8081`, read-only, cap_drop ALL, no-new-privileges, 256 MB, Nutzer `node`, Watchtower aus |
 | Impressum | `LEGAL_NAME`, `LEGAL_STREET`, `LEGAL_CITY`, `LEGAL_PLACE`, `CONTACT_MAIL` in `linkwache.env` — die Seiten `impressum.html`/`datenschutz.html` tragen Platzhalter, der Server füllt sie beim Ausliefern |
 | Reverse Proxy (DSM) | drei Regeln für deinen Hostnamen, alle → `localhost:8081`, Header `X-Forwarded-For: $proxy_add_x_forwarded_for`, `X-Forwarded-Proto: $scheme`, `X-Forwarded-Host: $host`: **HTTPS 443** (HSTS), **HTTPS 8443** (HSTS; Ziel der IPv4-Weiterleitung) und **HTTP 80** (der Server antwortet 301 auf https). Zertifikat: das Synology-DDNS-Wildcard-Zertifikat, DSM verlängert es selbst |
