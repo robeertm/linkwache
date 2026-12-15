@@ -41,6 +41,9 @@ Every request belongs to exactly one origin; first match wins:
 * The marker only classifies, it never grants a right. Own tools send e.g. `User-Agent: ... wk-pruefer/1`.
 * `OWN_NETS` (environment, never in the repository): comma-separated CIDR blocks or single addresses (IPv4 or IPv6).
   Invalid entries are ignored; `own_nets_extra` in the answer only says that some are configured.
+* `own_nets.txt` in the data directory (same format, `#` lines are comments) is read fresh when it changes (checked at most every
+  15 s, no restart). The operator's job keeps it current because the public address of a home connection can change; a removed
+  file means nothing extra, an unreadable one keeps the last list. Mobile networks away from home stay "outside" on purpose.
 * The address is the one the rate limiter already uses (`X-Real-IP` of the reverse proxy, else the socket). The own-network
   test uses the raw address (also IPv6); counting visitors uses the IPv6 `/64`.
 * The Telegram webhook is judged by its sender address (Telegram's servers send no browser agent).

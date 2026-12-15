@@ -208,6 +208,25 @@ test("origin: own network is separate; extra networks only from the environment"
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("origin: own networks file is read fresh, a changed address replaces the old one, a missing file keeps the fixed list", () => {
+  const t = { v: Date.parse("2026-12-15T10:00:00Z") }, dir = mkdir();
+  try {
+    const m = mk(dir, t, { ownNets: `${v4(198, 51, 100, 0)}/24`, netsCheckMs: 0 });
+    const hit = (ip) => m.request({ path: "/", ua: BROWSER, status: 200, ms: 5, addr: ip, rawAddr: ip });
+    const f = path.join(dir, "own_nets.txt");
+    hit(v4(203, 0, 113, 9));                                   // no file yet: outside
+    fs.writeFileSync(f, `# own connection\n${v4(203, 0, 113, 9)}\n2001:db8:1:20::/60\n`);
+    hit(v4(203, 0, 113, 9)); hit("2001:db8:1:2f::5"); hit("2001:db8:1:30::5");
+    fs.writeFileSync(f, `${v4(203, 0, 113, 77)}\n`); fs.utimesSync(f, new Date(Date.now() + 5000), new Date(Date.now() + 5000));
+    hit(v4(203, 0, 113, 77)); hit(v4(203, 0, 113, 9));
+    fs.unlinkSync(f);
+    hit(v4(203, 0, 113, 77)); hit(v4(198, 51, 100, 7));
+    const h = m.snapshot().hours[0].org;
+    assert.equal(h.own.req.page, 4, "own: file address, /60 address, new address, fixed net");
+    assert.equal(h.ext.req.page, 4, "ext: before the file, outside the /60, the old address after the change, the new address after the file was removed");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("origin buckets: page views, requests, checks, 429 and errors per origin; old fields keep the totals", () => {
   const t = { v: Date.parse("2026-12-15T10:00:00Z") }, dir = mkdir();
   try {

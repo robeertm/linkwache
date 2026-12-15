@@ -4,6 +4,11 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Added
+- Own networks can also come from `data/own_nets.txt`, read fresh whenever the file changes (checked at most every 15 s, no restart). The
+  public address of a home connection can change, so a small job of the operator keeps the file current; `OWN_NETS` stays for fixed
+  entries. A missing file means nothing extra, an unreadable one keeps the last list. Mobile networks away from home stay "outside".
+
 ## 0.9.0 — 2026-12-15
 
 ### Added

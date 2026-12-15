@@ -184,10 +184,29 @@ function estimateFromZeros(z) {
   return Math.round(-m * Math.log(z / m));
 }
 
-export function createMetrics({ dataDir, ownNets = process.env.OWN_NETS || "", now = () => Date.now(), cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, rss = () => process.memoryUsage().rss / 1048576, newKey = () => crypto.randomBytes(32) } = {}) {
+export function createMetrics({ dataDir, ownNets = process.env.OWN_NETS || "", ownNetsFile, netsCheckMs = 15000, now = () => Date.now(), cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, rss = () => process.memoryUsage().rss / 1048576, newKey = () => crypto.randomBytes(32) } = {}) {
   const file = dataDir ? path.join(dataDir, "metrics.json") : null;
   const sketchFile = dataDir ? path.join(dataDir, "visitors-today.json") : null;
-  const extraNets = parseOwnNets(ownNets);
+  // Own networks: OWN_NETS (fixed) plus a file (own_nets.txt in the data directory) that the operator's job keeps up
+  // to date because the public address of a home connection can change. Looked at most every 15 s; a missing or
+  // unreadable file keeps the last good list.
+  const fixedNets = parseOwnNets(ownNets);
+  let fileNets = [], fileMtime = null, fileChecked = 0;
+  const netsFile = ownNetsFile === undefined ? (dataDir ? path.join(dataDir, "own_nets.txt") : null) : ownNetsFile;
+  const currentNets = () => {
+    const t = now();
+    if (netsFile && t - fileChecked >= netsCheckMs) {
+      fileChecked = t;
+      try {
+        const st = fs.statSync(netsFile);
+        if (st.mtimeMs !== fileMtime) { fileNets = parseOwnNets(fs.readFileSync(netsFile, "utf8").slice(0, 20000)); fileMtime = st.mtimeMs; }
+      } catch (e) {
+        if (e && e.code === "ENOENT") { fileNets = []; fileMtime = null; }   // file removed on purpose = nothing extra
+        /* anything else: keep the last list */
+      }
+    }
+    return fileNets.length ? fixedNets.concat(fileNets) : fixedNets;
+  };
   let state = { v: 1, hours: {}, days: {}, archive: {}, origin_since: null };
   if (file) try { const j = JSON.parse(fs.readFileSync(file, "utf8")); if (j && j.hours && j.days) state = j; } catch { /* fresh */ }
   state.archive = state.archive || {};
@@ -254,7 +273,7 @@ export function createMetrics({ dataDir, ownNets = process.env.OWN_NETS || "", n
     day.users_ext = Math.max(day.users_ext || 0, estimateFromZeros(sketch.zeros));
   }
 
-  const origin = (o) => originOf({ ...o, ownNets: extraNets });
+  const origin = (o) => originOf({ ...o, ownNets: currentNets() });
 
   /** One finished HTTP request. addr = counting key (IPv6 per /64), rawAddr = the address itself for the own-network test. */
   function request({ path: p, ua, status, ms, bytesIn = 0, bytesOut = 0, addr, rawAddr, client = "", org }) {
@@ -349,7 +368,7 @@ export function createMetrics({ dataDir, ownNets = process.env.OWN_NETS || "", n
       generated: new Date(t).toISOString().replace(/\.\d+Z$/, "Z"),
       bucket_tz: "UTC",
       origin_since: state.origin_since,
-      own_nets_extra: extraNets.length > 0,
+      own_nets_extra: currentNets().length > 0,
       archive_days: legacyRows.length + Object.keys(state.archive).length,
       process: { started: new Date(started).toISOString(), uptime_s: Math.round((t - started) / 1000), cpu_ms: Math.round(cpu()), rss_mb: Math.round(rss()) },
       hours: hk.filter((k) => k >= fromH).map((k) => ({ t: k, ...show(state.hours[k]) })),
