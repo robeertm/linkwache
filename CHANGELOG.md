@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.9.0 — 2026-12-15
+
 ### Added
 - Usage figures (contract revision 2, `schema_rev: 2`): every request, page view, check and rate-limit answer is counted per origin
   `ext` (visitors from outside), `own` (operator page, private/VPN addresses and the networks in the new `OWN_NETS` setting) and
