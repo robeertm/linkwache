@@ -4,6 +4,10 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Security
+- Desktop app: `serde_json` raised from 1.0.154 to 1.0.157 in `desktop/Cargo.lock` (fixes RUSTSEC-2026-0649, -0650 and -0659, stack overflow
+  when reading hostile input); the weekly dependency audit is green again.
+
 ### Added
 - Own networks can also come from `data/own_nets.txt`, read fresh whenever the file changes (checked at most every 15 s, no restart). The
   public address of a home connection can change, so a small job of the operator keeps the file current; `OWN_NETS` stays for fixed
