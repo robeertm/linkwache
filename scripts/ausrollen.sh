@@ -3,7 +3,7 @@
 #
 #   LINKWACHE_NAS=user@host scripts/ausrollen.sh
 #
-# Steps: tests -> pack HEAD -> back up the running source + tag the running image -> swap source ->
+# Steps: tests -> pack HEAD -> back up the running source and the data + tag the running image -> swap source ->
 #        docker build -> compose up -> check /api/health (version) + Docker health -> on any failure restore everything.
 # Known traps handled here: docker is not on PATH in a non-interactive DSM shell, source files belong to a
 # different UID than the SSH user (so all file work runs as root in a throwaway container), and a leftover
@@ -49,6 +49,11 @@ had_image=0
 if $D image inspect "$NAME:latest" >/dev/null 2>&1; then $D tag "$NAME:latest" "$NAME:rollback" && had_image=1; fi
 asroot "cd /w && tar -cf /w/$backup src" || { echo "backup failed, nothing changed"; exit 1; }
 echo "backup: $DIR/$backup (image $NAME:rollback=$had_image)"
+# Data backup too (counters, stored results, own networks). The service keeps plain JSON files that it replaces atomically, so a tar is
+# a consistent copy; should a SQLite file ever be added, use its own .backup() here and never copy the file while the service runs.
+databackup="data-vor-$VERSION-$STAMP.tar"
+asroot "cd /w && tar -cf /w/$databackup data && chmod 600 /w/$databackup" || { echo "data backup failed, nothing changed"; exit 1; }
+echo "data backup: $DIR/$databackup"
 
 rollback() {
   echo "!! rolling back to the previous version"

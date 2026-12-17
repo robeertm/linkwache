@@ -4,6 +4,9 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Added
+- `scripts/ausrollen.sh` now also backs up the data directory (`data-vor-<version>-<time>.tar`, mode 0600) before the swap, next to the source backup and the rollback image.
+
 ## 0.10.0 — 2026-12-16
 
 ### Security

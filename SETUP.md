@@ -186,7 +186,7 @@ LINKWACHE_NAS=admin@nas.example.org scripts/ausrollen.sh
 
 Der Befehl läuft auf deinem Rechner, im Repo-Stand (`HEAD`, sauberer Baum nötig). Er führt die Tests aus, packt den Stand,
 legt auf der NAS eine **Sicherung der alten Fassung** an (`src-vor-<Version>-<Zeit>.tar`, dazu das alte Image als
-`linkwache:rollback`), tauscht `src` aus, baut das Image, startet den Container neu und prüft danach `/api/health`
+`linkwache:rollback`) und eine **Sicherung der Daten** (`data-vor-<Version>-<Zeit>.tar`, Rechte 0600), tauscht `src` aus, baut das Image, startet den Container neu und prüft danach `/api/health`
 (Version == erwartete Version) und den Docker-Healthcheck. Schlägt irgendetwas fehl, stellt er **automatisch** die alte
 Fassung wieder her (Quelle, Image, Container) und endet mit Fehlercode. Der Nutzer braucht dort nur `sudo` für `docker` und
 `docker-compose`; alle Dateioperationen laufen in einem Wegwerf-Container als root. Weitere Schalter: `LINKWACHE_DIR`
