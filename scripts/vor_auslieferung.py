@@ -20,7 +20,10 @@ Checks, in this order (exit 0 and the line "VOR_AUSLIEFERUNG: GREEN" only if all
      Every release must ship the APK, so a release without one blocks the next release until it
      is attached (scripts/apk_nachweis.py heal does that; a timer on the build host runs it).
      Skipped with --no-ci (needs GitHub and the Android build tools).
-Exit 1 = a check failed, 2 = could not run a check.
+     If the APK cannot be measured (network error, also after retries) the gate is not green:
+     with everything else green it prints "VOR_AUSLIEFERUNG: WAITING_INFRASTRUCTURE" and
+     exits 3 (run the gate again later).
+Exit 1 = a check failed, 2 = could not run a check, 3 = waiting for infrastructure.
 """
 import json
 import os
@@ -34,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ["Desktop", "Android", "Commit identity"]
 CI_WAIT_MIN = float(os.environ.get("LINKWACHE_CI_WAIT_MIN", "45"))
 CI_POLL_S = float(os.environ.get("LINKWACHE_CI_POLL_S", "30"))
+EXIT_INFRA = 3
 
 
 def run(cmd, **kw):
@@ -113,12 +117,28 @@ def ci(repo):
 
 
 def apk_of_latest(repo):
+    """True / False = the APK is valid / is not; None = apk_nachweis.py could not measure it."""
+    name = "latest release carries a valid Android APK of its own version"
     r = run([sys.executable, "scripts/apk_nachweis.py", "verify", "latest", "--repo", repo])
     lines = [l.strip() for l in r.stdout.splitlines() if l.strip()]
     red = [l for l in lines if l.startswith("RED")]
     head = lines[0].lstrip("= ") if lines else "no output"
-    return step("latest release carries a valid Android APK of its own version", r.returncode == 0,
+    if r.returncode == EXIT_INFRA:
+        why = [l for l in lines if l.startswith("??")]
+        print(f"  WAIT {name} — {why[0][2:].strip() if why else head}", flush=True)
+        return None
+    return step(name, r.returncode == 0,
                 head if r.returncode == 0 else (red[0][3:].strip() if red else (r.stderr.strip()[-200:] or head)))
+
+
+def verdict(ok, waiting):
+    """Final lines and exit code: a failed check wins, an unmeasured one is never green."""
+    if ok and waiting:
+        print("INFRASTRUKTUR: the APK of the latest release could not be measured (network) — run the gate again later")
+        print("VOR_AUSLIEFERUNG: WAITING_INFRASTRUCTURE")
+        return EXIT_INFRA
+    print("VOR_AUSLIEFERUNG: " + ("GREEN" if ok else "RED"))
+    return 0 if ok else 1
 
 
 def main():
@@ -141,13 +161,15 @@ def main():
     ok &= step("commit identities", ident.returncode == 0, (ident.stdout + ident.stderr).strip().splitlines()[-1:][0] if (ident.stdout + ident.stderr).strip() else "")
     dirty = run(["git", "status", "--porcelain", "--untracked-files=no"]).stdout.strip()
     ok &= step("working tree clean (the release ships HEAD)", not dirty, dirty[:200])
+    waiting = False
     if "--no-ci" in args:
         print("  (CI check and APK check skipped)")
     else:
         ok &= ci(repo)
-        ok &= apk_of_latest(repo)
-    print("VOR_AUSLIEFERUNG: " + ("GREEN" if ok else "RED"))
-    sys.exit(0 if ok else 1)
+        apk = apk_of_latest(repo)
+        waiting = apk is None
+        ok &= waiting or apk
+    sys.exit(verdict(ok, waiting))
 
 
 if __name__ == "__main__":

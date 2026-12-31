@@ -4,6 +4,12 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/apk_nachweis.py`: a broken download or GitHub request (for example "connection reset by peer") is no longer reported as an
+  invalid APK. Network errors are retried three times with a pause; if they persist the result is "not measurable" (exit 3), so the
+  watcher does not fail and the next run measures again. An APK with a wrong signature, certificate, digest or version is reported as
+  before. The release gate is not green while the APK is unmeasured (`WAITING_INFRASTRUCTURE`, exit 3).
+
 ## 0.11.0 — 2026-12-17
 
 ### Added

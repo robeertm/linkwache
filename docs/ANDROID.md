@@ -192,6 +192,9 @@ always follows `package.json` (`versionName` = version, `versionCode` = major·1
   `versionCode` match the release.
 - `scripts/vor_auslieferung.py` (the gate before a release) runs `verify latest` — a release
   without a valid APK blocks the next one.
+- Network errors are retried three times with a pause. If they persist the APK is *not
+  measurable* (exit 3, never "invalid"): the gate then ends as `WAITING_INFRASTRUCTURE` (not
+  green), and the timer's unit treats exit 3 as no failure and tries again at the next run.
 - `python3 scripts/apk_nachweis.py heal [vX.Y.Z|latest|recent]` repairs a release without an
   APK: it signs the APK of the tag's green Android run, attaches it (never overwriting an
   existing file), rewrites `SHA256SUMS.txt` and verifies again. A timer on the build host runs

@@ -13,9 +13,13 @@ verify  Checks the PUBLISHED release (what users download), exit 0 only if all h
              (major*10000 + minor*100 + patch, see android/app/build.gradle.kts)
 heal    Runs verify; if the APK is missing, signs the unsigned APK of the tag's green Android CI
         run (android/scripts/publish-apk.sh), rewrites SHA256SUMS and verifies again.
-        "recent" = the 3 newest releases. Exit 0 = every checked release is fine,
-        1 = a release is still without a valid APK, 3 = the Android CI run is not done yet
-        (try again later).
+        "recent" = the 3 newest releases.
+
+Exit 0 = every checked release is fine, 1 = a release is without a valid APK,
+3 = no verdict yet, try again later: the Android CI run is not done (heal) or a release is
+NOT MEASURABLE. A network error is retried three times with a pause; if it persists, nothing
+is known about the APK, so it is reported as not measurable, never as invalid. A caller that
+gates a release must not treat 3 as green; a periodic watcher may treat it as no failure.
 
 Needs the GitHub CLI (logged in), java and apksigner.jar (APKSIGNER_JAR). Signing for heal uses
 the same variables as publish-apk.sh (SIGN_PREFIX, LINKWACHE_SIGNING_DIR). Nothing here
@@ -37,13 +41,43 @@ ROOT = Path(__file__).resolve().parent.parent
 # SHA-256 of the published signing certificate (same value as in android/scripts/sign-release.sh).
 EXPECTED_CERT = "24a4b8a1b18eba7e7deb803b7c193648af019983960be7809cb0b23918709502"
 
+EXIT_INVALID, EXIT_LATER = 1, 3
+RETRIES = 3     # further attempts after a network error
+PAUSE_S = 10.0
+# What gh / GitHub say when the transfer failed rather than the answer being "no".
+NETWORK_ERRORS = re.compile(
+    r"connection (reset|refused|timed out|lost)|i/o timeout|\bEOF\b|broken pipe|network is unreachable|no route to host|"
+    r"no such host|name resolution|dial tcp|TLS handshake|context deadline exceeded|Client\.Timeout|error connecting to|"
+    r"stream error|GOAWAY|closed network connection|server closed idle connection|HTTP 429|HTTP 50[0234]|rate limit", re.I)
+
+
+class NotMeasurable(Exception):
+    """A network error survived every retry: nothing is known about the release."""
+
 
 def sh(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, **kw)
 
 
+def reason(text):
+    """The end of an error message, without the query string of signed download URLs."""
+    return re.sub(r'\?[^"\s]*', "?…", text.strip())[-200:]
+
+
+def net(call):
+    """Result of `call()` (a finished process); repeated while it fails with a network error."""
+    for attempt in range(RETRIES + 1):
+        r = call()
+        if not r.returncode or not NETWORK_ERRORS.search(r.stderr or ""):
+            return r
+        if attempt < RETRIES:
+            print(f"  ..  network error, retry {attempt + 1}/{RETRIES} in {PAUSE_S:g} s: {reason(r.stderr)}", flush=True)
+            time.sleep(PAUSE_S)
+    raise NotMeasurable(reason(r.stderr))
+
+
 def gh_json(repo, path):
-    r = sh(["gh", "api", f"repos/{repo}/{path}"])
+    r = net(lambda: sh(["gh", "api", f"repos/{repo}/{path}"]))
     if r.returncode:
         raise RuntimeError(f"gh api {path}: {r.stderr.strip()[:200]}")
     return json.loads(r.stdout)
@@ -106,8 +140,21 @@ def step(name, ok, detail=""):
     return ok
 
 
+def unmeasured(name, detail):
+    print(f"  ??  {name} — not measurable (network): {detail}", flush=True)
+
+
 def verify(repo, tag):
-    """True if the published release `tag` carries a valid APK of its own version."""
+    """True if the published release `tag` carries a valid APK of its own version, False if it
+    does not, None if that could not be measured."""
+    try:
+        return check(repo, tag)
+    except NotMeasurable as e:
+        unmeasured(f"release {tag}", e)
+        return None
+
+
+def check(repo, tag):
     try:
         rel = gh_json(repo, f"releases/tags/{tag}")
     except RuntimeError as e:
@@ -125,9 +172,10 @@ def verify(repo, tag):
         return False
     digest = (assets[want].get("digest") or "").removeprefix("sha256:")
     with tempfile.TemporaryDirectory(prefix="lw-apkcheck.") as d:
-        r = sh(["gh", "release", "download", tag, "-R", repo, "-p", want, "-p", "SHA256SUMS.txt", "-D", d])
+        r = net(lambda: sh(["gh", "release", "download", tag, "-R", repo, "-p", want, "-p", "SHA256SUMS.txt",
+                            "-D", d, "--clobber"]))
         if r.returncode:
-            return step("download", False, r.stderr.strip()[:200])
+            return step("download", False, reason(r.stderr))
         apk = Path(d) / want
         local = hashlib.sha256(apk.read_bytes()).hexdigest()
         ok = step("digest of the asset = file", not digest or digest == local, local[:12] + "…")
@@ -157,9 +205,22 @@ def verify(repo, tag):
         return bool(ok)
 
 
+def exit_code(verdict):
+    return {True: 0, False: EXIT_INVALID, None: EXIT_LATER}[verdict]
+
+
 def heal(repo, tag):
-    if verify(repo, tag):
-        return 0
+    try:
+        return repair(repo, tag)
+    except NotMeasurable as e:
+        unmeasured(f"release {tag}", e)
+        return EXIT_LATER
+
+
+def repair(repo, tag):
+    verdict = verify(repo, tag)
+    if verdict is not False:
+        return exit_code(verdict)
     rel = gh_json(repo, f"releases/tags/{tag}")
     v = tag[1:]
     if f"Linkwache-android-{v}.apk" in {a["name"] for a in rel.get("assets", [])}:
@@ -174,20 +235,26 @@ def heal(repo, tag):
         pending = [x for x in android if x["status"] != "completed"]
         print("  Android CI for", tag, "is not green yet" + (" (still running)" if pending else " (no run / failed)"))
         return 3 if pending or not android else 1
-    for attempt in range(3):  # the artefact download from GitHub sometimes times out; the attach itself is idempotent
-        r = subprocess.run([str(ROOT / "android/scripts/publish-apk.sh"), tag], env={**os.environ, "REPO": repo}, cwd=ROOT)
+    for attempt in range(RETRIES + 1):  # the artefact download from GitHub sometimes times out; the attach itself is idempotent
+        r = subprocess.run([str(ROOT / "android/scripts/publish-apk.sh"), tag], env={**os.environ, "REPO": repo}, cwd=ROOT,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print(r.stdout, end="", flush=True)
         if r.returncode == 0:
             break
-        print(f"  attach attempt {attempt + 1}/3 failed (exit {r.returncode})", flush=True)
-        if attempt < 2:
-            time.sleep(20)
+        print(f"  attach attempt {attempt + 1}/{RETRIES + 1} failed (exit {r.returncode})", flush=True)
+        if attempt < RETRIES:
+            time.sleep(PAUSE_S)
     else:
-        return 1
-    r = subprocess.run([str(ROOT / "desktop/scripts/sha256sums.sh"), tag], env={**os.environ, "GITHUB_REPOSITORY": repo},
-                       cwd=ROOT, stdout=subprocess.DEVNULL)
+        if NETWORK_ERRORS.search(r.stdout):
+            raise NotMeasurable(reason(r.stdout))
+        return EXIT_INVALID
+    r = net(lambda: subprocess.run([str(ROOT / "desktop/scripts/sha256sums.sh"), tag],
+                                   env={**os.environ, "GITHUB_REPOSITORY": repo}, cwd=ROOT,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
     if r.returncode:
-        return 1
-    return 0 if verify(repo, tag) else 1
+        print("  SHA256SUMS.txt not rewritten:", reason(r.stderr))
+        return EXIT_INVALID
+    return exit_code(verify(repo, tag))
 
 
 def main():
@@ -197,17 +264,22 @@ def main():
     if not pos or pos[0] not in ("verify", "heal"):
         sys.exit(__doc__)
     cmd, target = pos[0], (pos[1] if len(pos) > 1 else "latest")
-    if target == "recent":
-        rels = gh_json(repo, "releases?per_page=3")
-        tags = [r["tag_name"] for r in rels if not r.get("draft") and not r.get("prerelease")]
-    elif target == "latest":
-        tags = [gh_json(repo, "releases/latest")["tag_name"]]
+    try:
+        if target == "recent":
+            rels = gh_json(repo, "releases?per_page=3")
+            tags = [r["tag_name"] for r in rels if not r.get("draft") and not r.get("prerelease")]
+        elif target == "latest":
+            tags = [gh_json(repo, "releases/latest")["tag_name"]]
+        else:
+            tags = [target]
+    except NotMeasurable as e:
+        unmeasured("release list", e)
+        rcs = [EXIT_LATER]
     else:
-        tags = [target]
-    rcs = [(0 if verify(repo, t) else 1) if cmd == "verify" else heal(repo, t) for t in tags]
-    worst = 1 if 1 in rcs else (3 if 3 in rcs else 0)
+        rcs = [exit_code(verify(repo, t)) if cmd == "verify" else heal(repo, t) for t in tags]
+    worst = EXIT_INVALID if EXIT_INVALID in rcs else (EXIT_LATER if EXIT_LATER in rcs else 0)
     if cmd == "verify":
-        print("APK_NACHWEIS: " + ("GREEN" if worst == 0 else "RED"))
+        print("APK_NACHWEIS: " + {0: "GREEN", EXIT_INVALID: "RED", EXIT_LATER: "NOT_MEASURABLE"}[worst])
     sys.exit(worst)
 
 
