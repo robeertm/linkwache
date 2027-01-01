@@ -60,3 +60,21 @@ print(len(va.unfinished([r("Desktop", "completed", conclusion="success")])), len
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /0 0/);
 });
+
+test("npm test is skipped only when the caller names exactly HEAD", () => {
+  const out = py(PRELUDE + `
+import types, os
+ran = []
+def fake_run(cmd, **kw):
+    ran.append(cmd[0])
+    return types.SimpleNamespace(returncode=1 if cmd[0] == "npm" else 0, stdout="" if cmd[0] == "npm" else "a" * 40 + "\\n", stderr="")
+va.run = fake_run
+for value in ["a" * 40, "b" * 40, "a" * 8, ""]:
+    os.environ["LINKWACHE_TESTS_BY_CALLER"] = value
+    del ran[:]
+    print("RESULT", va.npm_tests(), "npm" in ran)
+`);
+  assert.equal(out.status, 0, out.stderr);
+  assert.deepEqual(out.stdout.split("\n").filter((l) => l.startsWith("RESULT")),
+    ["RESULT True False", "RESULT False True", "RESULT False True", "RESULT False True"]);
+});

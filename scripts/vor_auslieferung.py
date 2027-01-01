@@ -6,7 +6,9 @@
 Checks, in this order (exit 0 and the line "VOR_AUSLIEFERUNG: GREEN" only if all pass):
   1. versions agree: package.json = desktop/Cargo.toml workspace version = top CHANGELOG section
      (with a date, not "unreleased")
-  2. npm test (server, heuristics vectors, i18n of app and extension, download page, extension logic)
+  2. npm test (server, heuristics vectors, i18n of app and extension, download page, extension logic).
+     LINKWACHE_TESTS_BY_CALLER=<commit> = the caller runs the tests of exactly this commit itself (on its
+     test runner) and does not go green without them; they are then not repeated on this host.
   3. the browser extension builds for all three targets (npm run build:extension: two zips + the Safari folder) and the generated desktop strings are current
   4. commit identities of all branches and tags (scripts/check_commit_identity.py --branches --tags)
   5. CI on GitHub is green for HEAD: workflows Desktop (builds + end-to-end tests on Windows, macOS,
@@ -56,6 +58,16 @@ def versions():
     cargo = cargo.group(1) if cargo else None
     ok = bool(head) and pkg == cargo == head.group(1) and re.match(r"^\d{4}-\d\d-\d\d$", head.group(2).strip())
     return step("versions", bool(ok), f"package.json {pkg}, Cargo {cargo}, CHANGELOG {head.group(0)[3:] if head else '?'}"), pkg
+
+
+def npm_tests():
+    sha = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+    if sha and os.environ.get("LINKWACHE_TESTS_BY_CALLER") == sha:
+        print(f"  --  npm test — not run here: the caller runs it for {sha[:8]} and decides on the result", flush=True)
+        return True
+    t = run(["npm", "test", "--silent"])
+    tail = [l for l in t.stdout.splitlines() if l.startswith("ℹ ")]
+    return step("npm test", t.returncode == 0, " ".join(tail[:3]))
 
 
 def head_runs(repo, sha):
@@ -146,9 +158,7 @@ def main():
     repo = args[args.index("--repo") + 1] if "--repo" in args else "robeertm/linkwache"
     print("== Linkwache: gate before release")
     ok, version = versions()
-    t = run(["npm", "test", "--silent"])
-    tail = [l for l in t.stdout.splitlines() if l.startswith("ℹ ")]
-    ok &= step("npm test", t.returncode == 0, " ".join(tail[:3]))
+    ok &= npm_tests()
     b = run(["npm", "run", "--silent", "build:extension"])
     zips = sorted(p.name for p in (ROOT / "extension/dist").glob(f"*-{version}.zip")) if b.returncode == 0 else []
     safari = (ROOT / "extension/dist/safari/manifest.json").is_file() and (ROOT / "extension/dist/safari-app-strings.json").is_file()

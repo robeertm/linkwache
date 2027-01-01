@@ -11,6 +11,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
   invalid APK. Network errors are retried three times with a pause; if they persist the result is "not measurable" (exit 3), so the
   watcher does not fail and the next run measures again. An APK with a wrong signature, certificate, digest or version is reported as
   before. The release gate is not green while the APK is unmeasured (`WAITING_INFRASTRUCTURE`, exit 3).
+- `scripts/vor_auslieferung.py`: a caller that runs the test suite of the same commit itself on a separate test runner can say so
+  (`LINKWACHE_TESTS_BY_CALLER=<commit>`), so the suite is not run a second time on the build host.
 
 ## 0.11.0 — 2026-12-17
 
