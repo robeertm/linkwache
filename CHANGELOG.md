@@ -4,6 +4,8 @@ All notable changes to Linkwache. Dates are ISO (YYYY-MM-DD).
 
 ## [Unreleased]
 
+## 0.11.1 — 2027-01-01
+
 ### Fixed
 - `scripts/apk_nachweis.py`: a broken download or GitHub request (for example "connection reset by peer") is no longer reported as an
   invalid APK. Network errors are retried three times with a pause; if they persist the result is "not measurable" (exit 3), so the
